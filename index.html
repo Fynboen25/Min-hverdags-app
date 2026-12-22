@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f5f7fb">
 <!-- Forøg app-version ved hver udgivelse. -->
-<meta name="app-version" content="6">
+<meta name="app-version" content="7">
 <title>Min Hverdag</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png?v=2">
@@ -114,14 +114,121 @@ progress{display:block;width:100%;accent-color:var(--blue);margin:7px 0}
 #view .welcome small{color:white}
 @media(max-width:400px){.event{display:block}.event .actions{justify-content:end}.shell{padding-inline:12px}.shortcuts button{font-size:.8rem}.tab{letter-spacing:-.02em}}
 
-#budget label:last-of-type{flex:1}
-#budget button{height:45px}
-#budget+div h2{font-size:1.55rem;letter-spacing:-.03em}
-.breakdown{display:grid;gap:8px;font-size:.88rem}
-.breakdown>span{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
-.breakdown i{height:6px;background:#8496b22b;border-radius:8px;overflow:hidden}
-.breakdown i:before{content:'';display:block;width:var(--width);background:var(--ink);height:100%;border-radius:8px}
-.postActions{display:flex;flex-direction:column;gap:5px}
+/* Økonomi */
+.finance, .finance-dialog {
+ --sheet:#fff; --edge:#e0e6f0; --rule:#e9edf4; --track:#e5eaf2;
+ --spend:#3969d3; --fixed:#098277; --sub:#8051c6; --goal:#a5660b;
+ font-variant-numeric:tabular-nums;
+}
+.dark :is(.finance,.finance-dialog){
+ --sheet:#1b2637; --edge:#2e3c51; --rule:#303e53; --track:#39485e;
+ --spend:#88b4ff; --fixed:#56dbbf; --sub:#be9aff; --goal:#f7c874;
+}
+.finance .heading{margin:0 0 6px}
+.finance .heading h1{margin:0;font-size:1.85rem}
+.finance .heading button{display:inline-flex;align-items:center;gap:6px;padding:0 15px;font-size:.95rem}
+.finance svg,.finance-dialog svg{
+ width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;
+ stroke-linecap:round;stroke-linejoin:round;flex:none
+}
+.finance .heading svg{width:18px;height:18px;stroke-width:2.4}
+.finance .period-nav,.finance-dialog .period-nav{
+ display:flex;align-items:center;justify-content:space-between;gap:4px;
+ margin:0 auto 10px;max-width:380px
+}
+.period-nav button,.period-nav strong{
+ min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;
+ border:0;background:transparent;color:inherit;border-radius:14px;padding:0 4px;font-weight:650
+}
+.period-nav button:active,.finance-dialog .month-grid button:active{background:#809cc527}
+.period-nav button:disabled{opacity:.3}
+#monthLabel{gap:7px;letter-spacing:-.02em}
+#monthLabel svg,.entry-toggle>svg{width:16px;height:16px;color:var(--muted)}
+.finance .balance{
+ position:relative;isolation:isolate;overflow:hidden;padding:18px 20px 20px;
+ border-radius:22px;color:white;background:linear-gradient(112deg,#183776,var(--accent) 57%,#365ea9);
+ background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 63%,#0a1c41),var(--accent) 55%,color-mix(in srgb,var(--accent) 67%,#8bcaff));
+ box-shadow:inset 0 0 0 1px #ffffff18,0 6px 16px #0e234519
+}
+.finance svg.contours{position:absolute;width:74%;height:100%;right:0;top:0;z-index:-1;stroke:#e3fcff;stroke-width:.8;opacity:.23;pointer-events:none}
+.balance-top,.balance-bottom,.category-label,.entry-toggle,.entry-tools{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
+.balance-top{margin:-5px 0 0;font-size:.92rem;font-weight:550;letter-spacing:-.01em}
+#editBudget{color:white;background:transparent;border:0;position:relative;isolation:isolate;display:flex;align-items:center;gap:6px;padding:0 11px;font-size:.8rem;font-weight:650;min-height:44px;border-radius:12px}
+#editBudget::before{content:'';position:absolute;inset:5px 0;background:#0d214347;border:1px solid #ffffff42;z-index:-1;border-radius:20px}
+#editBudget svg{width:15px;height:15px}
+.balance-number{display:block;font-size:clamp(1.95rem,9.3vw,2.65rem);font-weight:730;letter-spacing:-.045em;line-height:1.18;overflow-wrap:anywhere}
+.balance-number.long{font-size:clamp(1.2rem,6.1vw,2rem)}
+.balance-number span{font-size:.64em;letter-spacing:-.025em;font-weight:600}
+.balance p{margin:12px 0 0;max-width:32ch;font-size:.86rem;line-height:1.45;color:#f0f5ff}
+.budget-track,.category-track{width:100%;height:7px;border-radius:99px;background:#ffffff42;overflow:hidden}
+.budget-track{margin:19px 0 10px}
+.budget-track i,.category-track i{display:block;height:100%;border-radius:inherit;width:var(--fill);background:var(--tone,#8ff2d7)}
+.balance-bottom{font-size:.8rem;font-weight:500;line-height:1.45}
+.balance-bottom span{min-width:0;overflow-wrap:anywhere}
+.balance-bottom b{display:block;font-size:.94rem;font-weight:650}
+.balance-bottom span:last-child{text-align:right}
+.finance .goal-track{display:block;width:100%;height:5px;margin:0 0 14px;border:0;border-radius:10px;overflow:hidden;appearance:none;-webkit-appearance:none;background:var(--track)}
+.goal-track::-webkit-progress-bar{background:var(--track)}
+.goal-track::-webkit-progress-value{background:var(--goal);border-radius:10px}
+.goal-track::-moz-progress-bar{background:var(--goal);border-radius:10px}
+#prevYear,#nextYear{font-size:1.55rem;font-weight:400}
+.finance h2{margin:23px 2px 11px;font-size:1.1rem;letter-spacing:-.025em}
+.finance .sheet{list-style:none;padding:0 16px;border:1px solid var(--edge);background:var(--sheet);border-radius:19px;margin:0;box-shadow:0 3px 12px #11284e06}
+.finance .sheet li+li{border-top:1px solid var(--rule)}
+.finance [data-kind=expense]{--tone:var(--spend)}
+.finance [data-kind=fixed]{--tone:var(--fixed)}
+.finance [data-kind=sub]{--tone:var(--sub)}
+.finance [data-kind=goal]{--tone:var(--goal)}
+.category,.entry-toggle{display:flex;align-items:center;gap:12px;padding:13px 0}
+.category>div,.entry-copy{min-width:0;flex:1}
+.kind-icon{border-radius:12px;display:grid;place-items:center;width:37px;height:37px;flex:none;color:var(--tone);background:#8aa2c522;background:color-mix(in srgb,var(--tone) 14%,transparent)}
+.category-label{font-size:.91rem;gap:4px 8px;overflow-wrap:anywhere}
+.category-label b{font-weight:650}
+.category-track{display:block;margin-top:8px;height:5px;background:var(--track)}
+.finance .entry-toggle{width:100%;background:none;color:inherit;border:0;text-align:left;flex-wrap:nowrap;gap:9px;font-size:.92rem}
+.entry-copy b,.entry-copy small{display:block;overflow-wrap:anywhere}
+.entry-copy small{margin-top:4px;font-size:.78rem}
+.entry-amount{font-weight:650;max-width:48%;overflow-wrap:anywhere;text-align:right}
+.entry-toggle[aria-expanded=true]>svg{transform:rotate(180deg)}
+.entry-detail{padding:0 0 13px;font-size:.9rem}
+.entry-tools{justify-content:flex-end;margin-top:8px}
+.finance .no-entries{width:100%;display:flex;align-items:center;color:var(--muted);gap:12px;min-height:72px;text-align:left;font-size:.9rem}
+.no-entries .kind-icon{--tone:var(--blue)}
+.no-entries b{display:block;color:var(--blue);font-size:.87rem;margin-top:4px}
+.finance-dialog .month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.month-grid button{height:46px;background:var(--track);color:inherit;border:none;border-radius:12px;font-weight:600}
+.month-grid button[aria-pressed=true]{background:var(--blue);color:var(--sheet)}
+.dark .month-grid button[aria-pressed=true]{color:#101722}
+.finance-dialog h2{margin-bottom:10px;font-size:1.32rem}
+#budget label{margin-top:16px}
+#budget input{font-size:1.3rem;font-weight:600;min-width:0}
+#budget p{margin:6px 0;font-size:.86rem;color:var(--muted);line-height:1.45}
+#postForm{grid-template-columns:minmax(0,1fr)}
+#postForm label,#postForm select,#postForm input{min-width:0;max-width:100%}
+#postForm input:is([type=date],[type=month]){appearance:none;-webkit-appearance:none;display:block;width:100%;line-height:1.25}
+#postForm input::-webkit-date-and-time-value{text-align:left}
+#postForm .dialog-actions,.finance-dialog .dialog-actions{flex-wrap:wrap}
+@media(max-width:365px){
+ .finance .balance{padding:14px}
+ .finance .sheet{padding-inline:11px}
+ .category{gap:8px}
+ .category-label{font-size:.84rem}
+ .finance .heading h1{font-size:1.55rem}
+ .finance .heading button{font-size:.86rem;padding-inline:12px}
+ .finance-dialog{padding:16px}
+ .balance-top{font-size:.82rem;gap:2px}
+ #editBudget{padding-inline:8px;font-size:.75rem}
+ .balance-bottom b{font-size:.82rem}
+ .entry-toggle .kind-icon{display:none}
+}
+@media(min-width:650px){
+ .finance .balance{padding:24px 28px 26px}
+ .finance .balance p{max-width:none}
+ .finance .sheet{padding-inline:22px}
+ .finance .heading{margin-bottom:0}
+}
 #postForm input[type=file],#personal input[type=file]{padding:9px 5px}
 dialog{max-height:88dvh;overflow:auto}
 .tab{padding-inline:0}
@@ -176,7 +283,31 @@ applyTheme(initialDark);
 <p id="error" class="error" role="alert" hidden></p>
 </main>
 <nav class="tabs" aria-label="Hovedmenu" id="tabs"></nav>
-<button class="primary" id="undo" hidden>Fortryd sletning</button><dialog id="postDialog"><form id="postForm" class="form-grid"></form></dialog><dialog id="settings"><h2>Indstillinger</h2>
+<button class="primary" id="undo" hidden>Fortryd sletning</button><dialog id="monthDialog" class="finance-dialog" aria-labelledby="monthTitle">
+ <h2 id="monthTitle">Vælg måned</h2>
+ <div class="period-nav">
+  <button id="prevYear" aria-label="Forrige år">‹</button>
+  <strong id="financeYear" aria-live="polite"></strong>
+  <button id="nextYear" aria-label="Næste år">›</button>
+ </div>
+ <div class="month-grid" id="months"></div>
+ <div class="dialog-actions">
+  <button class="secondary" onclick="this.closest('dialog').close()">Annuller</button>
+  <button class="primary" id="thisMonth">Denne måned</button>
+ </div>
+</dialog>
+<dialog id="budgetDialog" class="finance-dialog" aria-labelledby="budgetTitle">
+ <form id="budget">
+  <h2 id="budgetTitle">Budget</h2>
+  <label>Beløb i kroner<input name="limit" type="text" inputmode="decimal" maxlength="16" placeholder="Fx 8.500" autofocus required></label>
+  <p>Skriv 0 for at fjerne budgettet.</p>
+  <div class="dialog-actions">
+   <button type="button" class="secondary" onclick="this.closest('dialog').close()">Annuller</button>
+   <button type="submit" class="primary">Gem</button>
+  </div>
+ </form>
+</dialog>
+<dialog id="postDialog"><form id="postForm" class="form-grid"></form></dialog><dialog id="settings"><h2>Indstillinger</h2>
 <form id="prefs" class="form-grid">
 <label>Dit navn<input id="myName" maxlength="32" required></label>
 <div id="personal"></div>
@@ -284,26 +415,150 @@ function exportCalendar(){
 const money=n=>new Intl.NumberFormat('da-DK',{style:'currency',currency:'DKK'}).format(n/100);
 const types={expense:'Udgift',fixed:'Fast udgift',sub:'Abonnement',goal:'Opsparingsmål'};
 let period=now.slice(0,7);
+Object.assign(icons,{
+ expense:'<path d="M5 8h14l1.5 13h-17L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',
+ fixed:icons.home,
+ sub:'<path d="M20 6v5h-5M4 18v-5h5"/><path d="M20 11a8 8 0 0 0-14-4M4 13a8 8 0 0 0 14 4"/>',
+ goal:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ receipt:'<path d="M5 3l2 1.5L9.5 3 12 4.5 14.5 3 17 4.5 19 3v18l-2-1.5-2.5 1.5-2.5-1.5L9.5 21 7 19.5 5 21zM9 9h6m-6 4h4"/>',
+ down:'<path d="m6 9 6 6 6-6"/>'
+});
+const categoryNames={expense:'Udgifter',fixed:'Faste udgifter',sub:'Abonnementer'};
+const monthName=key=>{
+ const label=fmt(dateFrom(key+'-01'),{month:'long',year:'numeric'});
+ return label[0].toUpperCase()+label.slice(1);
+};
+const kindIcon=kind=>`<span class="kind-icon">${ico(kind)}</span>`;
+const contours=`<svg class="contours" aria-hidden="true" viewBox="0 0 320 180" preserveAspectRatio="none">
+ ${Array.from({length:22},(_,i)=>`<path d="M0 ${188+3*i} C138 ${174-5*i} 173 ${28+8*i} 330 ${9+i*3}"/>`).join('')}
+</svg>`;
+function selectPeriod(key,focusId){
+ period=key;
+ finance();
+ document.getElementById(focusId)?.focus({preventScroll:true});
+}
+function monthPicker(){
+ const dialog=$('#monthDialog');
+ let year=Number(period.slice(0,4));
+ function paint(){
+  $('#financeYear').textContent=year;
+  $('#prevYear').disabled=year<=1000;
+  $('#nextYear').disabled=year>=9999;
+  $('#months').innerHTML=Array.from({length:12},(_,i)=>{
+   const key=year+'-'+String(i+1).padStart(2,'0');
+   const label=monthName(key);
+   return `<button type="button" aria-label="${label}" data-month="${key}" aria-pressed="${period===key}">${label.slice(0,3)}</button>`;
+  }).join('');
+ }
+ $('#prevYear').onclick=()=>{year--;paint()};
+ $('#nextYear').onclick=()=>{year++;paint()};
+ $('#months').onclick=e=>{
+  if(!e.target.dataset.month)return;
+  dialog.close();
+  selectPeriod(e.target.dataset.month,'monthLabel');
+ };
+ $('#thisMonth').onclick=()=>{dialog.close();selectPeriod(now.slice(0,7),'monthLabel')};
+ paint();
+ dialog.showModal();
+}
+function editBudget(amount){
+ const form=$('#budget'),field=form.elements.limit;
+ $('#budgetTitle').textContent='Budget for '+monthName(period).toLowerCase();
+ field.value=amount?String(amount/100).replace('.',','):'';
+ field.setCustomValidity('');
+ field.oninput=()=>field.setCustomValidity('');
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const raw=field.value.trim().replace(/\s/g,'');
+  const normal=/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(raw)?raw.replaceAll('.',''):raw;
+  if(!/^\d{1,9}([,.]\d{1,2})?$/.test(normal)){
+   field.setCustomValidity('Skriv et beløb i kroner, fx 8500,50.');
+   field.reportValidity();return;
+  }
+  data.budgets??={};
+  data.budgets[period]=Math.round(Number(normal.replace(',','.'))*100);
+  $('#budgetDialog').close();
+  save();
+  $('#editBudget').focus({preventScroll:true});
+ };
+ $('#budgetDialog').showModal();
+ field.focus();field.select();
+}
+function balanceCard(spent,budget){
+ const over=budget>0&&spent>budget;
+ const amount=budget?Math.abs(budget-spent):spent;
+ const title=!budget?'Månedens forbrug':over?'Over budget':'Tilbage af budget';
+ const label=money(amount).replace(/\s*kr\.$/,'');
+ return `<section class="balance" aria-label="Månedsbudget">
+  ${contours}
+  <div class="balance-top">${title}
+   <button id="editBudget" aria-haspopup="dialog">${ico('edit')}${budget?'Ret budget':'Sæt budget'}</button>
+  </div>
+  <strong class="balance-number${label.length>10?' long':''}">${label} <span>kr.</span></strong>
+  ${budget?`<div class="budget-track" aria-hidden="true"><i style="--fill:${Math.min(100,spent/budget*100)}%;${over?'--tone:#ffb6a8':''}"></i></div>
+   <div class="balance-bottom"><span>Brugt<b>${money(spent)}</b></span><span>Budget<b>${money(budget)}</b></span></div>`:
+   '<p>Sæt et budget for at se dit restbeløb.</p>'}
+ </section>`;
+}
+function financeEntry(r,i){
+ const goal=r.type==='goal', fixed=['fixed','sub'].includes(r.type);
+ const day=Math.min(Number(r.date.slice(-2)),new Date(Number(period.slice(0,4)),Number(period.slice(5)),0).getDate());
+ const date=fixed?period+'-'+String(day).padStart(2,'0'):r.date;
+ const subtitle=goal?'Mål · '+money(r.amount):fmt(dateFrom(date),{day:'numeric',month:'short'})+' · '+types[r.type];
+ return `<li data-kind="${r.type}">
+  <button class="entry-toggle" aria-expanded="false" aria-controls="entry-${i}">
+   ${kindIcon(r.type)}<span class="entry-copy"><b>${esc(r.name)}</b><small>${subtitle}${r.receipt?' · Bilag':''}</small></span>
+   <span class="entry-amount">${money(goal?r.saved:r.amount)}</span>${ico('down')}
+  </button>
+  ${goal?`<progress class="goal-track" aria-label="Opsparing" value="${r.saved}" max="${r.amount}"></progress>`:''}
+  <div class="entry-detail" id="entry-${i}" hidden>
+   
+   ${fixed?'Hver måned fra '+esc(fmt(dateFrom(r.date),{dateStyle:'medium'}))+(r.end?' til '+esc(monthName(r.end).toLowerCase()):''):''}
+   ${r.receipt?`<details><summary>Kvittering</summary><img alt="Kvittering" style="width:100%" src="${esc(r.receipt)}"></details>`:''}
+   <div class="entry-tools"><button class="secondary" data-post="${esc(r.id)}">Rediger</button><button class="secondary danger" data-remove="${esc(r.id)}">Slet</button></div>
+  </div>
+ </li>`;
+}
 function finance(){
  const rows=(data.entries||[]).filter(r=>r.type==='goal'||(r.type==='expense'?r.date.startsWith(period):r.date.slice(0,7)<=period&&(!r.end||r.end>=period)));
  const spent=rows.reduce((n,r)=>n+(r.type==='goal'?0:r.amount),0), budget=data.budgets?.[period]||0;
- $('#view').innerHTML=header('Økonomi','Dit månedsbudget','Ny post')+`<div class="panel form-grid">
- <label>Måned<input type="month" id="period" value="${period}"></label>
- <form id="budget" class="quick"><label>Budget i kr.<input name="limit" type="number" step=".01" min="0" max="999999999" inputmode="decimal" required value="${budget/100}"></label><button class="primary">Gem</button></form>
- <div><small>Forbrug inkl. faste poster</small><h2>${money(spent)}</h2>
- <progress max="${budget||1}" value="${budget?spent:0}"></progress>
- ${budget?money(budget-spent)+' tilbage':'Angiv et budget for at se restbeløbet'}</div>
- ${Object.keys(types).slice(0,3).map((t,i)=>{
- const sum=rows.filter(r=>r.type===t).reduce((n,r)=>n+r.amount,0);
- return `<div class="breakdown"><span>${types[t]}<b>${money(sum)}</b></span><i style="--width:${spent?100*sum/spent:0}%;--ink:${['#4279cd','#2b997f','#d18b36'][i]}"></i></div>`
- }).join('')}</div>
- <ul class="items">${rows.sort((a,b)=>a.date.localeCompare(b.date)).map(r=>`<li class="item"><div class="content"><small>${types[r.type]} · ${esc(r.date)}</small><h2>${esc(r.name)}</h2><p>${r.type==='goal'?money(r.saved)+' af ':''}${money(r.amount)}</p>
- ${r.type==='goal'?`<progress value="${r.saved}" max="${r.amount}"></progress>`:''}
- ${['fixed','sub'].includes(r.type)?'Hver måned · dag '+Number(r.date.slice(-2)):''}
- ${r.receipt?`<details><summary>Kvittering</summary><img alt="Kvittering" style="width:100%" src="${esc(r.receipt)}"></details>`:''}</div>
- <div class="postActions"><button class="secondary" data-post="${esc(r.id)}">Ret</button><button class="secondary danger" data-remove="${esc(r.id)}">Slet</button></div></li>`).join('')||'<li class="sub">Ingen poster endnu</li>'}</ul>`;
- $('#period').onchange=e=>{if(/^\d{4}-\d{2}$/.test(e.target.value)){period=e.target.value;finance()}};
- $('#budget').onsubmit=e=>{e.preventDefault();data.budgets??={};data.budgets[period]=Math.round(e.target.limit.value*100);save()};
+ const categories=Object.entries(categoryNames).map(([type,title])=>{
+  const sum=rows.filter(r=>r.type===type).reduce((n,r)=>n+r.amount,0);
+  return `<li class="category" data-kind="${type}">${kindIcon(type)}
+   <div><div class="category-label"><span>${title}</span><b>${money(sum)}</b></div>
+    ${spent?`<span class="category-track" aria-hidden="true"><i style="--fill:${sum/spent*100}%"></i></span>`:''}
+   </div></li>`;
+ }).join('');
+ $('#view').innerHTML=`<div class="finance">
+  <div class="heading"><h1>Økonomi</h1><button class="primary" data-action="add">${ico('plus')}Ny post</button></div>
+  <div class="period-nav">
+   <button id="prevMonth" aria-label="Forrige måned" ${period==='1000-01'?'disabled':''}>${ico('left')}</button>
+   <button id="monthLabel" aria-live="polite" aria-haspopup="dialog">${monthName(period)}${ico('down')}</button>
+   <button id="nextMonth" aria-label="Næste måned" ${period==='9999-12'?'disabled':''}>${ico('right')}</button>
+  </div>
+  ${balanceCard(spent,budget)}
+  <h2>Fordeling af forbrug</h2>
+  <ul class="sheet">${categories}</ul>
+  <h2>Poster</h2>
+  ${rows.length?`<ul class="sheet" id="entries">${rows.sort((a,b)=>a.date.localeCompare(b.date)).map(financeEntry).join('')}</ul>`:
+   `<button class="sheet no-entries" data-action="add">${kindIcon('receipt')}<span>Ingen poster i denne måned<b>Tilføj den første post</b></span></button>`}
+ </div>`;
+ function step(n,id){
+  const d=dateFrom(period+'-01');
+  d.setMonth(d.getMonth()+n);
+  selectPeriod(dateKey(d).slice(0,7),id);
+ }
+ $('#prevMonth').onclick=()=>step(-1,'prevMonth');
+ $('#nextMonth').onclick=()=>step(1,'nextMonth');
+ $('#monthLabel').onclick=monthPicker;
+ $('#editBudget').onclick=()=>editBudget(budget);
+ for(const button of document.querySelectorAll('.entry-toggle')){
+  button.onclick=()=>{
+   const details=document.getElementById(button.getAttribute('aria-controls'));
+   details.hidden=!details.hidden;
+   button.setAttribute('aria-expanded',String(!details.hidden));
+  };
+ }
 }
 function due(){
  const reminders=[];
@@ -372,7 +627,7 @@ function optionsPanel(){
  <button class="secondary" type="button" id="export">Hent kopi</button>
  <label>Indlæs kopi<input id="restore" type="file" accept=".json"></label>
  <button class="secondary" type="button" id="previous">Gendan seneste lokale kopi</button></details>
- <details><summary>Version 6 · Nyt i appen</summary><p>6 · Økonomi, kalender, personlige valg og offlinebrug.</p><p>5 · Tandhjul og forenklede indstillinger.</p><p>4 · Min dag, antal og fastgjorte noter.</p></details>`;
+ <details><summary>Version 7 · Nyt i appen</summary><p>7 · Ny økonomiside med månedsvælger og budgetoversigt.</p><p>6 · Økonomi, kalender, personlige valg og offlinebrug.</p><p>5 · Tandhjul og forenklede indstillinger.</p><p>4 · Min dag, antal og fastgjorte noter.</p></details>`;
  $('#export').onclick=()=>download('Privat-Min-Hverdag-'+now+'.json',JSON.stringify(data),'application/json');
  $('#restore').onchange=async e=>{if(e.target.files[0])restore(await e.target.files[0].text())};
  $('#previous').onclick=()=>restore(localStorage.getItem(key+'-backup'));
@@ -424,7 +679,7 @@ document.addEventListener('click',e=>{
 let startTouch;
 document.addEventListener('touchstart',e=>{
  const li=e.target.closest('li');
- startTouch=e.touches.length===1&&li&&!e.target.closest('button,input')?[li,e.touches[0].clientX,e.touches[0].clientY]:null
+ startTouch=e.touches.length===1&&li&&(!e.target.closest('button,input')||e.target.closest('.entry-toggle'))?[li,e.touches[0].clientX,e.touches[0].clientY]:null
 },{passive:true});
 document.addEventListener('touchend',e=>{
  if(!startTouch)return;
