@@ -6,6 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f5f7fb">
+<!-- Forøg app-version ved hver udgivelse. -->
+<meta name="app-version" content="1">
 <title>Min Hverdag</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -118,5 +120,54 @@ document.addEventListener('click',e=>{let b=e.target.closest('button[data-tab],b
 document.addEventListener('change',e=>{if(e.target.dataset.action==='toggle'){let row=data.shopping.find(x=>x.id===e.target.dataset.id);if(row){row.done=e.target.checked;save()}}});
 document.addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target);if(e.target.id==='quick'){let name=String(f.get('name')).trim();if(!name)return;data.shopping.push({id:uid(),name,done:false});save();$('#quick input').focus();return}if(e.target.id!=='editForm')return;let title=String(f.get(tab==='shopping'?'name':'title')||'').trim();if(!title)return;let old=data[tab].find(x=>x.id===editing),row={id:editing||uid()};if(tab==='shopping'){row.name=title;row.done=old?.done||false}else{row.title=title;row.body=String(f.get('body')||'');row.updated=Date.now();if(tab==='calendar'){row.date=String(f.get('date'));row.time=String(f.get('time')||'');selected=row.date;let d=dateFrom(selected);month=new Date(d.getFullYear(),d.getMonth(),1)}}if(old)data[tab]=data[tab].map(x=>x.id===editing?row:x);else data[tab].push(row);$('#editor').close();save()});
 render();
+</script>
+<script>
+(() => {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const version = Number(document.querySelector('meta[name="app-version"]').content);
+  let checking = false, pending = 0, navigating = false;
+
+  function applyUpdate() {
+    if (!pending || navigating || document.hidden || !navigator.onLine ||
+        document.querySelector('dialog[open], #error:not([hidden])') ||
+        document.querySelector('#quick input')?.value) return;
+    const url = new URL(location.href);
+    if (Number(url.searchParams.get('release')) >= pending) return;
+    navigating = true;
+    url.searchParams.set('release', pending);
+    location.replace(url.href);
+  }
+
+  async function checkUpdate() {
+    if (checking || navigating || document.hidden || !navigator.onLine) return;
+    checking = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const url = new URL('index.html', location.href);
+      url.searchParams.set('check', Date.now());
+      const response = await fetch(url, {cache:'no-store', signal:controller.signal, redirect:'error'});
+      if (!response.ok) return;
+      const html = await response.text();
+      const latest = Number(html.match(/<meta name="app-version" content="(\d+)">/)?.[1]);
+      if (Number.isSafeInteger(latest) && latest > version && html.includes('</html>')) {
+        pending = latest;
+        applyUpdate();
+      }
+    } catch {
+      // Behold den åbne side ved netværksfejl.
+    } finally {
+      clearTimeout(timeout);
+      checking = false;
+    }
+  }
+
+  window.addEventListener('pageshow', checkUpdate);
+  window.addEventListener('online', checkUpdate);
+  document.addEventListener('visibilitychange', checkUpdate);
+  document.addEventListener('close', applyUpdate, true);
+  document.addEventListener('submit', () => setTimeout(applyUpdate, 0));
+  document.addEventListener('focusout', () => setTimeout(applyUpdate, 0));
+})();
 </script>
 </body></html>
