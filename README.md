@@ -1,30 +1,13 @@
-# Min Hverdag
+# Min Hverdag · 6
 
-Mobilvenlig, dansksproget webapp med noter, kalender og indkøbsliste.
+Pak ZIP-filen ud. Ved opgradering fra version 5 lægges index.html og sw.js i samme mappe som den eksisterende manifest.json og icon.png på GitHub Pages. Behold samme adresse og hjemmeskærmsapp. Åbn appen med internet efter udgivelsen, så offlinefilerne hentes. Brug HTTPS. En lokal HTML-fil kan ikke aktivere offlinefunktionen. Ved næste udgivelse øges app-version i index.html.
 
-## Udgiv med GitHub Pages
-1. Opret et nyt repository.
-2. Udpak ZIP-filen og upload filerne til repositoryets rod.
-3. Vælg Settings > Pages > Deploy from a branch.
-4. Vælg main og /(root), og tryk Save.
-5. Åbn det publicerede link i Safari på iPhone.
-6. Brug Del > Føj til hjemmeskærm.
+## På telefonen
+- Under tandhjulet kan du vælge navn, foto, farve, tekststørrelse og startside. Flyt et kort op med pilen. Et skjult kort skjuler også fanen. Sol og måne skifter stadig tema.
+- Under Økonomi vælger du måned og budget. Faste udgifter og abonnementer tæller månedligt fra start til og med evt. slutmåned. Fjern en post med Slet, eller stop en serie med slutmåned. Ret opsparingsmål manuelt. Opsparing tæller ikke som forbrug. Betalinger vises på Min dag op til syv dage før. Betalingsdage efter månedens sidste dag vises den sidste dag.
+- Kalenderen viser serier fra startdatoen. En dato, der mangler i en måned, springes over. Ret og slet gælder hele serien. Hent kalender (.ics) giver en kopi i lokal tid. Gentagen import kan give dubletter. Kortlinket sender adressen til Apple Kort, når du trykker.
+- Stryg mod højre for at redigere eller venstre for at slette. Fortryd gælder seneste sletning indtil appen genindlæses. Vibration kræver browserstøtte.
+- Notifikationer i baggrunden, automatisk synkronisering, widgets, valg af hjemmeskærmsikon og Face ID er ikke med.
 
-Ingen server, API-nøgle eller installation af pakker kræves. Koden er HTML, CSS og JavaScript.
-
-Data gemmes lokalt i browseren med localStorage. De er ikke synkroniseret eller gemt i GitHub og kan gå tabt, hvis browserdata slettes. GitHub Pages-siden kan være offentligt tilgængelig; gem ikke personlige oplysninger eller API-nøgler i repositoryet.
-
-Denne version har ikke login, AI-integration, iPhone-kalendersynkronisering eller pushnotifikationer.
-
-## Version 2
-Angiv antal i hele styk fra 1 til 9999. Ældre varer vises som 1 stk. Tryk på blyanten for at rette antallet. Et tryk på varen markerer hele rækken som købt.
-
-Ved næste udgivelse skal app-version i index.html sættes til 5. Appen tjekker ved åbning, tilbagevenden og genetableret internetforbindelse.
-
-## Version 3
-Klokken vises i toppen og ved redigering af noter. Nye noter viser oprettelsestidspunktet. Ældre noter viser seneste lagring.
-
-## Version 4
-Min dag viser dagens aftaler, de resterende indkøb og de tre senest gemte noter. Tryk på profilbogstavet for at ændre navn og tema. Brug tegnestiften til at fastgøre noter, og søg i både titel og tekst. Plus og minus ændrer antallet fra 1 til 9999. Kalenderen viser ISO-ugenumre og danske helligdage.
-
-Ved opdatering på GitHub Pages kan du nøjes med at erstatte index.html fra version 3. Behold samme webadresse og enhed for at bevare adgang til lokalt gemte data. ZIP-filen indeholder kun appen og ingen personlige data.
+## Privatliv
+Data og kvitteringsfotos gemmes i browserens begrænsede lager. En lokal kopi oprettes ved dagens første ændring, hvis der er plads. Den kan gå tabt sammen med appen eller blive fjernet ved pladsmangel. Ved lagerfejl skal du eksportere før du lukker appen. Brug Indstillinger → Sikkerhedskopi → Hent kopi. Gem JSON-filen privat uden for appen. Den er ikke krypteret. Upload aldrig den fil til GitHub. Indlæs kun dine egne kopier. En gendannelse erstatter dine aktuelle data. Tag en kopi inden du sletter appen eller rydder browserdata.

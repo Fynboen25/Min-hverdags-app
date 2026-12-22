@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f5f7fb">
 <!-- Forøg app-version ved hver udgivelse. -->
-<meta name="app-version" content="5">
+<meta name="app-version" content="6">
 <title>Min Hverdag</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png?v=2">
@@ -88,6 +88,44 @@ select{background:inherit;color:inherit;border:1px solid #8797af80;border-radius
  .shop-list .iconbtn{min-width:34px}
  .welcome{padding:17px}
 }
+html:not(.dark){--blue:var(--accent,#284e9f)}
+.welcome{background:linear-gradient(130deg,var(--accent),#21335c)}
+.portrait{float:right;width:48px;height:48px;object-fit:cover;border-radius:50%;border:2px solid white}
+.tab{flex:1;min-width:0;font-size:clamp(11px,3.3vw,15px)}
+.tick,.orderrow,.bar{display:flex;align-items:center;gap:8px}
+.orderrow{justify-content:space-between;margin:5px 0}
+.tick input{width:21px;height:21px;min-height:0;accent-color:var(--blue)}
+select,input,.split>*{min-width:0;width:100%}
+select{background:inherit}
+.bar{margin-bottom:10px;gap:4px}
+.bar button{flex:1;border:0;border-radius:11px;background:#7692bf20;color:inherit;min-height:44px;font-size:.88rem}
+.bar [aria-pressed=true]{background:var(--accent);color:white}
+.event{border-left:5px solid #4279cd}
+.event[data-kind=work]{border-left-color:#e78d35}
+.event[data-kind=family]{border-left-color:#29a17e}
+.event[data-kind=birthday]{border-left-color:#c84b86}
+.event[data-kind=special]{border-left-color:#986cd4}
+a,summary{color:var(--blue)}
+summary{padding:10px 0;font-weight:600;cursor:pointer}
+progress{display:block;width:100%;accent-color:var(--blue);margin:7px 0}
+#undo{position:fixed;bottom:calc(95px + env(safe-area-inset-bottom));right:16px;z-index:5;box-shadow:0 6px 16px #13234638}
+#personal{display:grid;gap:12px}
+#view small,dialog small{color:var(--muted)}
+#view .welcome small{color:white}
+@media(max-width:400px){.event{display:block}.event .actions{justify-content:end}.shell{padding-inline:12px}.shortcuts button{font-size:.8rem}.tab{letter-spacing:-.02em}}
+
+#budget label:last-of-type{flex:1}
+#budget button{height:45px}
+#budget+div h2{font-size:1.55rem;letter-spacing:-.03em}
+.breakdown{display:grid;gap:8px;font-size:.88rem}
+.breakdown>span{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.breakdown i{height:6px;background:#8496b22b;border-radius:8px;overflow:hidden}
+.breakdown i:before{content:'';display:block;width:var(--width);background:var(--ink);height:100%;border-radius:8px}
+.postActions{display:flex;flex-direction:column;gap:5px}
+#postForm input[type=file],#personal input[type=file]{padding:9px 5px}
+dialog{max-height:88dvh;overflow:auto}
+.tab{padding-inline:0}
+@media(max-width:350px){.tab{font-size:10px}.bar button{padding:3px}.heading .primary{padding:10px 8px;font-size:14px}}
 </style>
 <script>
 // Safari kan ignorere viewport-grænser ved knibezoom.
@@ -138,10 +176,10 @@ applyTheme(initialDark);
 <p id="error" class="error" role="alert" hidden></p>
 </main>
 <nav class="tabs" aria-label="Hovedmenu" id="tabs"></nav>
-<dialog id="settings"><h2>Indstillinger</h2>
+<button class="primary" id="undo" hidden>Fortryd sletning</button><dialog id="postDialog"><form id="postForm" class="form-grid"></form></dialog><dialog id="settings"><h2>Indstillinger</h2>
 <form id="prefs" class="form-grid">
 <label>Dit navn<input id="myName" maxlength="32" required></label>
-<span class="meta">Min Hverdag · Version 4.0</span>
+<div id="personal"></div>
 <div class="dialog-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Annuller</button><button class="primary">Gem</button></div></form></dialog>
 <dialog id="editor"><h2 id="editorTitle"></h2><div id="noteClock" class="meta" style="margin:-8px 0 16px" hidden></div><form id="editForm" class="form-grid"></form></dialog>
 <script>
@@ -156,9 +194,10 @@ const fmt=(d,opts)=>new Intl.DateTimeFormat('da-DK',opts).format(d);
 let today=new Date(), now=dateKey(today); let selected=now, month=new Date(today.getFullYear(),today.getMonth(),1), tab='home', data={notes:[],calendar:[],shopping:[]};
 try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&['notes','calendar','shopping'].every(k=>Array.isArray(saved[k])))data=saved;}catch(e){showError('Gemte data kunne ikke indlæses.');}
 function showError(s){$('#error').textContent=s;$('#error').hidden=false}
-function save(){try{localStorage.setItem(key,JSON.stringify(data));$('#error').hidden=true}catch(e){showError('Data kunne ikke gemmes i browseren. Ændringer kan gå tabt.')}render()}
+function save(){try{backup();try{localStorage.setItem(key,JSON.stringify(data))}catch{localStorage.removeItem(key+'-backup');localStorage.setItem(key,JSON.stringify(data))}$('#error').hidden=true}catch(e){showError('Data kunne ikke gemmes i browseren. Ændringer kan gå tabt.')}render()}
 const uid=()=>globalThis.crypto?.randomUUID?.()??Date.now().toString(36)+Math.random().toString(36).slice(2);
-const tabs={home:'Min dag',notes:'Noter',calendar:'Kalender',shopping:'Indkøb'};
+icons.finance='<rect x="2" y="5" width="20" height="15" rx="3"/><path d="M2 10h20M6 15h4"/>';
+const tabs={home:'Min dag',notes:'Noter',calendar:'Kalender',shopping:'Indkøb',finance:'Økonomi'};
 const action=(icon,action,id,label,cls='')=>'<button class="iconbtn '+cls+'" data-action="'+action+'" data-id="'+esc(id)+'" aria-label="'+label+'">'+ico(icon)+'</button>';
 function quantity(item){
   return Number.isSafeInteger(item.qty) && item.qty>0 ? item.qty : 1;
@@ -178,18 +217,239 @@ icons.plus='<path d="M5 12h14M12 5v14"/>';
 icons.minus='<path d="M5 12h14"/>';
 let query='';
 const profile=()=>data.profileName||'Home';
+const opts=(labels,value)=>Object.entries(labels).map(([v,n])=>`<option value="${esc(v)}" ${value===v?'selected':''}>${esc(n)}</option>`).join('');
+const kinds={private:'Privat',work:'Arbejde',family:'Familie',birthday:'Fødselsdag',special:'Mærkedag'};
+const repeats={none:'Ingen',day:'Hver dag',week:'Hver uge',month:'Hver måned',year:'Hvert år'};
+function occurs(e,k){
+ if(k===e.date)return true;
+ if(k<e.date||!e.repeat||e.repeat==='none'||(e.until&&k>e.until))return false;
+ if(e.repeat==='day')return true;
+ if(e.repeat==='week')return dateFrom(e.date).getDay()===dateFrom(k).getDay();
+ return e.repeat==='month'?k.slice(8)===e.date.slice(8):e.repeat==='year'&&k.slice(5)===e.date.slice(5);
+}
+function eventFields(r){
+ return `<label>Kategori<select name="kind">${opts(kinds,r.kind)}</select></label>
+ <label>Gentag<select name="repeat">${opts(repeats,r.repeat)}</select></label>
+ <label>Sidste dato (valgfri)<input type="date" name="until" value="${esc(r.until)}"></label>
+ <label>Adresse<input name="address" maxlength="160" value="${esc(r.address)}"></label>
+ <label class="tick"><input type="checkbox" name="count" ${r.count?'checked':''}>Vis nedtælling på Min dag</label>
+ <small>Fødselsdage gentages årligt. Ændringer og sletning gælder hele serien.</small>`;
+}
+let layout='month';
+function eventsFor(k){return data.calendar.filter(e=>occurs(e,k)).sort((a,b)=>(a.time||'').localeCompare(b.time||''))}
+function agenda(k){
+ return `<div class="agenda"><h2>${fmt(dateFrom(k),{weekday:'long',day:'numeric',month:'long'})}</h2>
+ ${holiday(k)?'<p class="holidayText">'+holiday(k)+'</p>':''}
+ <ul class="items">${eventsFor(k).map(e=>`<li class="item event" data-kind="${esc(e.kind)}"><div class="content">
+ <small>${esc(e.time||'Hele dagen')} · ${esc(kinds[e.kind]||'Privat')}</small><h2>${esc(e.title)}</h2>
+ ${e.repeat&&e.repeat!=='none'?'<div class="meta">'+esc(repeats[e.repeat])+' · serie</div>':''}
+ ${e.address?`<a href="https://maps.apple.com/?q=${encodeURIComponent(e.address)}" target="_blank" rel="noopener noreferrer">${esc(e.address)} ↗</a>`:''}
+ <p>${esc(e.body)}</p></div>${actions(e.id)}</li>`).join('')||'<li class="sub">Ingen aftaler</li>'}</ul></div>`;
+}
+function shifted(k,n){const d=dateFrom(k);d.setDate(d.getDate()+n);return dateKey(d)}
+function countdown(){
+ const list=[];
+ for(const e of data.calendar.filter(e=>e.count||e.kind==='birthday')){
+ let k=e.date>now?e.date:now;
+ for(let i=0;i<1462;i++){
+ if(occurs(e,k)){list.push([k,e.title]);break}
+ if(!e.repeat||e.repeat==='none'||(e.until&&k>=e.until))break;
+ k=shifted(k,1);
+ }}
+ return list.sort().slice(0,3).map(([k,title])=>`<span class="line"><b>${k===now?'I dag':Math.round((dateFrom(k)-dateFrom(now))/86400000)+' d.'}</b><span>${esc(title)}</span></span>`).join('');
+}
+function drawCalendar(grid){
+ const start=layout==='week'?shifted(selected,-((dateFrom(selected).getDay()+6)%7)):selected;
+ const title=layout==='month'?fmt(month,{month:'long',year:'numeric'}):layout==='week'?'Uge '+week(dateFrom(start)):fmt(dateFrom(start),{dateStyle:'medium'});
+ $('#view').innerHTML=header('Kalender','Uge '+week(dateFrom(selected)),'Ny aftale')+
+ `<div class="bar">${Object.entries({day:'Dag',week:'Uge',month:'Måned'}).map(([v,l])=>`<button data-layout="${v}" aria-pressed="${v===layout}">${l}</button>`).join('')}<button id="nowBtn">I dag</button></div>
+ <div class="panel calendarPanel"><div class="month">${action('left','prev','','Tilbage')}<strong>${title}</strong>${action('right','next','','Frem')}</div>${layout==='month'?grid:''}</div>
+ ${Array.from({length:layout==='week'?7:1},(_,i)=>agenda(shifted(start,i))).join('')}
+ <button class="secondary" id="ics">Hent kalender (.ics)</button>`;
+}
+function download(name,body,type){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function exportCalendar(){
+ const clean=s=>String(s||'').replace(/[\\;,]/g,c=>'\\'+c).replace(/\r?\n/g,'\\n');
+ const stamp=d=>d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+ const rows=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Min Hverdag//DA','CALSCALE:GREGORIAN'];
+ for(const e of data.calendar){
+ rows.push('BEGIN:VEVENT','UID:'+clean(e.id)+'@minhverdag','DTSTAMP:'+stamp(new Date()),(e.time?'DTSTART:':'DTSTART;VALUE=DATE:')+e.date.replaceAll('-','')+(e.time?'T'+e.time.replace(':','')+'00':''),'SUMMARY:'+clean(e.title),'LOCATION:'+clean(e.address),'DESCRIPTION:'+clean(e.body));
+ if(e.repeat&&e.repeat!=='none')rows.push('RRULE:FREQ='+({day:'DAILY',week:'WEEKLY',month:'MONTHLY',year:'YEARLY'})[e.repeat]+(e.until?';UNTIL='+e.until.replaceAll('-','')+(e.time?'T235959':''):''));
+ rows.push('END:VEVENT');
+ }
+ rows.push('END:VCALENDAR','');download('Min-Hverdag.ics',rows.join('\r\n'),'text/calendar')
+}
+const money=n=>new Intl.NumberFormat('da-DK',{style:'currency',currency:'DKK'}).format(n/100);
+const types={expense:'Udgift',fixed:'Fast udgift',sub:'Abonnement',goal:'Opsparingsmål'};
+let period=now.slice(0,7);
+function finance(){
+ const rows=(data.entries||[]).filter(r=>r.type==='goal'||(r.type==='expense'?r.date.startsWith(period):r.date.slice(0,7)<=period&&(!r.end||r.end>=period)));
+ const spent=rows.reduce((n,r)=>n+(r.type==='goal'?0:r.amount),0), budget=data.budgets?.[period]||0;
+ $('#view').innerHTML=header('Økonomi','Dit månedsbudget','Ny post')+`<div class="panel form-grid">
+ <label>Måned<input type="month" id="period" value="${period}"></label>
+ <form id="budget" class="quick"><label>Budget i kr.<input name="limit" type="number" step=".01" min="0" max="999999999" inputmode="decimal" required value="${budget/100}"></label><button class="primary">Gem</button></form>
+ <div><small>Forbrug inkl. faste poster</small><h2>${money(spent)}</h2>
+ <progress max="${budget||1}" value="${budget?spent:0}"></progress>
+ ${budget?money(budget-spent)+' tilbage':'Angiv et budget for at se restbeløbet'}</div>
+ ${Object.keys(types).slice(0,3).map((t,i)=>{
+ const sum=rows.filter(r=>r.type===t).reduce((n,r)=>n+r.amount,0);
+ return `<div class="breakdown"><span>${types[t]}<b>${money(sum)}</b></span><i style="--width:${spent?100*sum/spent:0}%;--ink:${['#4279cd','#2b997f','#d18b36'][i]}"></i></div>`
+ }).join('')}</div>
+ <ul class="items">${rows.sort((a,b)=>a.date.localeCompare(b.date)).map(r=>`<li class="item"><div class="content"><small>${types[r.type]} · ${esc(r.date)}</small><h2>${esc(r.name)}</h2><p>${r.type==='goal'?money(r.saved)+' af ':''}${money(r.amount)}</p>
+ ${r.type==='goal'?`<progress value="${r.saved}" max="${r.amount}"></progress>`:''}
+ ${['fixed','sub'].includes(r.type)?'Hver måned · dag '+Number(r.date.slice(-2)):''}
+ ${r.receipt?`<details><summary>Kvittering</summary><img alt="Kvittering" style="width:100%" src="${esc(r.receipt)}"></details>`:''}</div>
+ <div class="postActions"><button class="secondary" data-post="${esc(r.id)}">Ret</button><button class="secondary danger" data-remove="${esc(r.id)}">Slet</button></div></li>`).join('')||'<li class="sub">Ingen poster endnu</li>'}</ul>`;
+ $('#period').onchange=e=>{if(/^\d{4}-\d{2}$/.test(e.target.value)){period=e.target.value;finance()}};
+ $('#budget').onsubmit=e=>{e.preventDefault();data.budgets??={};data.budgets[period]=Math.round(e.target.limit.value*100);save()};
+}
+function due(){
+ const reminders=[];
+ for(const r of data.entries||[]){
+ if(!['fixed','sub'].includes(r.type))continue;
+ for(let i=0;i<=7;i++){
+ const k=shifted(now,i),m=k.slice(0,7);
+ if(m<r.date.slice(0,7)||r.end&&m>r.end)continue;
+ if(k.slice(-2)===r.date.slice(-2)||shifted(k,1).slice(-2)==='01'&&k.slice(-2)<r.date.slice(-2))reminders.push(`<span class="line"><b>${i?'Om '+i+' d.':'I dag'}</b><span>${esc(r.name)} · ${money(r.amount)}</span></span>`);
+ }}
+ return reminders.join('');
+}
+async function photo(file,size){
+ if(!file?.size)return '';
+ const img=new Image(),url=URL.createObjectURL(file);
+ try{img.src=url;await img.decode();const c=document.createElement('canvas'),s=Math.min(1,size/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.76)}finally{URL.revokeObjectURL(url)}
+}
+function post(id){
+ const r=data.entries?.find(x=>x.id===id)||{};
+ const form=$('#postForm');
+ form.innerHTML=`<h2>${id?'Ret post':'Ny post'}</h2><label>Type<select name="type">${opts(types,r.type)}</select></label>
+ <label>Navn<input name="title" maxlength="80" required value="${esc(r.name)}"></label>
+ <label>Beløb / mål i kr.<input name="amount" inputmode="decimal" type="number" min=".01" max="999999999" step=".01" required value="${r.amount?r.amount/100:''}"></label>
+ <label id="savedBox">Sparet op i kr.<input name="saved" type="number" min="0" step=".01" value="${(r.saved||0)/100}"></label>
+ <label>Dato / første betaling<input name="date" type="date" required value="${r.date||(period===now.slice(0,7)?now:period+'-01')}"></label>
+ <label id="endBox">Sidste måned (valgfri)<input name="end" type="month" value="${esc(r.end)}"></label>
+ <label>Foto af kvittering (valgfrit)<input name="receipt" type="file" accept="image/*"></label>
+ <div class="dialog-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Annuller</button><button class="primary">Gem</button></div>`;
+ const fields=form.elements;
+ fields.type.onchange=()=>{$('#savedBox').hidden=fields.type.value!=='goal';$('#endBox').hidden=!['fixed','sub'].includes(fields.type.value)};
+ fields.type.onchange();$('#postDialog').showModal();
+ form.onsubmit=async ev=>{
+ ev.preventDefault();const f=new FormData(form),end=$('#endBox').hidden?'':f.get('end');
+ if(end&&end<f.get('date').slice(0,7))return alert('Slutmåneden ligger før starten.');
+ let receipt;try{receipt=await photo(f.get('receipt'),1000)||r.receipt}catch{return alert('Vælg et andet billede.')}
+ if(!$('#postDialog').open)return;
+ data.entries??=[];const item={id:id||uid(),name:f.get('title'),type:f.get('type'),date:f.get('date'),amount:Math.round(f.get('amount')*100),saved:Math.round(f.get('saved')*100),end,receipt};
+ if(id)Object.assign(r,item);else data.entries.push(item);
+ $('#postDialog').close();save();
+ };
+}
+const colors={blue:'#284e9f',green:'#116854',plum:'#754084',rust:'#984123'};
+function configure(){
+ const p=data.prefs||{};
+ document.documentElement.style.fontSize=(p.size||16)+'px';
+ document.documentElement.style.setProperty('--accent',colors[p.color]||colors.blue);
+ document.querySelector('.welcome')?.style.setProperty('background','linear-gradient(130deg,var(--accent),#21335c)');
+ const wrap=$('.welcome')?.parentNode;
+ if(wrap){
+ if(p.avatar){const img=document.createElement('img');img.src=p.avatar;img.className='portrait';img.alt='Profil';$('.welcome').prepend(img)}
+ const blocks=[...wrap.querySelectorAll('.summary')];
+ for(const k of p.order||[])for(const b of blocks)if(b.dataset.tab===k)wrap.append(b);
+ }
+ for(const b of document.querySelectorAll('[data-tab],[data-new]'))b.hidden=!!p.hide?.includes(b.dataset.tab||b.dataset.new);
+}
+function optionsPanel(){
+ const p=data.prefs||{},keys=['calendar','shopping','notes','finance'];
+ $('#personal').innerHTML=`<label>Profilbillede<input type="file" id="avatarFile" accept="image/*"></label>
+ ${p.avatar?'<label class="tick"><input id="removePhoto" type="checkbox">Fjern billede</label>':''}
+ <div class="split"><label>Farve<select id="accent">${opts({blue:'Blå',green:'Grøn',plum:'Blomme',rust:'Rust'},p.color)}</select></label>
+ <label>Tekst<select id="size">${opts({16:'Normal',17:'Stor',18:'Større'},String(p.size))}</select></label></div>
+ <label>Startside<select id="start">${opts(tabs,p.start)}</select></label>
+ <details><summary>Vis og flyt kort</summary><p>Fjern fluebenet for også at skjule fanen.</p><div id="order">${[...new Set([...(p.order||[]),...keys])].filter(k=>keys.includes(k)).map(k=>`<div class="orderrow"><label class="tick"><input type="checkbox" value="${k}" ${p.hide?.includes(k)?'':'checked'}>${tabs[k]}</label><button class="secondary" type="button" aria-label="Flyt op" onclick="const row=this.parentElement;if(row.previousElementSibling)row.previousElementSibling.before(row)">↑</button></div>`).join('')}</div></details>
+ <label class="tick"><input type="checkbox" id="buzz" ${p.buzz?'checked':''}>Vibration, hvis understøttet</label>
+ <details><summary>Sikkerhedskopi</summary><p>Gem en privat kopi uden adgangskode. Den kan indeholde billeder og økonomi. Upload den aldrig til GitHub.</p>
+ <button class="secondary" type="button" id="export">Hent kopi</button>
+ <label>Indlæs kopi<input id="restore" type="file" accept=".json"></label>
+ <button class="secondary" type="button" id="previous">Gendan seneste lokale kopi</button></details>
+ <details><summary>Version 6 · Nyt i appen</summary><p>6 · Økonomi, kalender, personlige valg og offlinebrug.</p><p>5 · Tandhjul og forenklede indstillinger.</p><p>4 · Min dag, antal og fastgjorte noter.</p></details>`;
+ $('#export').onclick=()=>download('Privat-Min-Hverdag-'+now+'.json',JSON.stringify(data),'application/json');
+ $('#restore').onchange=async e=>{if(e.target.files[0])restore(await e.target.files[0].text())};
+ $('#previous').onclick=()=>restore(localStorage.getItem(key+'-backup'));
+}
+function restore(raw){
+ if(!raw)return alert('Ingen kopi fundet.');
+ try{
+ const obj=JSON.parse(raw);
+ if(!['notes','calendar','shopping','entries'].every(k=>k==='entries'&&!obj[k]||Array.isArray(obj[k])&&obj[k].every(x=>x&&typeof x.id==='string')))throw Error();
+ if((obj.entries||[]).some(r=>!Object.hasOwn(types,r.type)||!Number.isSafeInteger(r.amount)||!Number.isSafeInteger(r.saved)||!/^\d{4}-\d\d-\d\d$/.test(r.date)||r.receipt&&!String(r.receipt).startsWith('data:image/jpeg;base64,')))throw Error();
+ if(obj.budgets&&Object.values(obj.budgets).some(n=>!Number.isSafeInteger(n)))throw Error();
+ if(obj.prefs?.avatar&&!String(obj.prefs.avatar).startsWith('data:image/jpeg;base64,'))throw Error();
+ if(obj.calendar.some(e=>!/^\d{4}-\d\d-\d\d$/.test(e.date)||e.time&&!/^\d\d:\d\d$/.test(e.time)))throw Error();
+ if(obj.entries?.some(r=>!/^\d{4}-\d{2}-\d{2}$/.test(String(r.date))||typeof r.date!=='string')||obj.calendar.some(e=>typeof e.date!=='string'||e.time!=null&&typeof e.time!=='string')||obj.profileName&&typeof obj.profileName!=='string')throw Error();
+ if(obj.notes.some(n=>!Number.isFinite(n.updated)||n.created&&!Number.isFinite(n.created)))throw Error();
+ if(obj.prefs?.order&&!Array.isArray(obj.prefs.order)||obj.prefs?.hide&&!Array.isArray(obj.prefs.hide))throw Error();
+ if(!confirm('Erstat alle lokale data med denne kopi?'))return;
+ localStorage.setItem(key,raw);location.reload();
+ }catch{alert('Kopien kunne ikke indlæses. Kontrollér fil og lagerplads.')}
+}
+function backup(){
+ try{
+ const raw=localStorage.getItem(key);
+ if(raw&&localStorage.getItem(key+'-day')!==now){
+ localStorage.setItem(key+'-backup',raw);localStorage.setItem(key+'-day',now)}
+ }catch{localStorage.removeItem(key+'-backup')}
+}
+let deleted;
+function remember(list){
+ deleted={list,rows:data[list].slice()};
+ $('#undo').hidden=false;
+}
+$('#undo').onclick=()=>{
+ const {list,rows}=deleted;
+ for(const x of rows)if(!data[list].some(o=>o.id===x.id))data[list].push(x);
+ $('#undo').hidden=true;save()
+};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(data.prefs?.buzz)navigator.vibrate?.(12);
+ if(b.dataset.layout){layout=b.dataset.layout;render()}
+ if(b.id==='nowBtn'){selected=now;month=new Date(today.getFullYear(),today.getMonth(),1);render()}
+ if(b.id==='ics')exportCalendar();
+ if(b.hasAttribute('data-post'))post(b.dataset.post);
+ if(b.dataset.remove&&confirm('Slet hele posten, også i andre måneder?')){
+ remember('entries');data.entries=data.entries.filter(x=>x.id!==b.dataset.remove);save()
+ }
+});
+let startTouch;
+document.addEventListener('touchstart',e=>{
+ const li=e.target.closest('li');
+ startTouch=e.touches.length===1&&li&&!e.target.closest('button,input')?[li,e.touches[0].clientX,e.touches[0].clientY]:null
+},{passive:true});
+document.addEventListener('touchend',e=>{
+ if(!startTouch)return;
+ const [li,x,y]=startTouch,t=e.changedTouches[0];startTouch=null;
+ if(Math.abs(y-t.clientY)>35||Math.abs(x-t.clientX)<85)return;
+ li.querySelector(x>t.clientX?'[data-action=delete],[data-remove]':'[data-action=edit],[data-post]')?.click()
+});
+const initialPage=data.prefs?.start;
+if(Object.hasOwn(tabs,initialPage)&&!data.prefs.hide?.includes(initialPage))tab=initialPage;
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
 function home(){
   const hour=new Date().getHours();
   const greeting=hour<5?'Godnat':hour<10?'Godmorgen':hour<18?'Goddag':'Godaften';
-  const events=data.calendar.filter(e=>e.date===now).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  const events=data.calendar.filter(e=>occurs(e,now)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
   const recent=[...data.notes].sort((a,b)=>b.updated-a.updated).slice(0,3);
   const left=data.shopping.filter(x=>!x.done);
   const total=left.reduce((n,x)=>n+quantity(x),0);
   const block=(k,title,body)=>'<button class="panel summary" data-tab="'+k+'"><strong>'+ico(k)+title+ico('right')+'</strong>'+body+'</button>';
   const line=(a,b)=>'<span class="line"><b>'+esc(a)+'</b><span>'+esc(b)+'</span></span>';
   return '<section class="welcome"><small>MIN DAG · UGE '+week(today)+'</small><h1>'+greeting+', '+esc(profile())+'</h1>'+
-    '<div class="shortcuts">'+Object.keys(tabs).slice(1).map((k,i)=>'<button data-new="'+k+'">+ '+['Note','Aftale','Vare'][i]+'</button>').join('')+'</div></section>'+
+    '<div class="shortcuts">'+Object.keys(tabs).slice(1,4).map((k,i)=>'<button data-new="'+k+'">+ '+['Note','Aftale','Vare'][i]+'</button>').join('')+'</div></section>'+
     block('calendar','I dag', (holiday(now)?line('Helligdag',holiday(now)):'')+(events.map(e=>line(e.time||'Hele dagen',e.title)).join('')||'<span>Ingen aftaler i dag</span>'))+
+    (countdown()?block('calendar','Nedtælling',countdown()):'')+
+    (due()?block('finance','Betalinger de næste 7 dage',due()):'')+
     block('shopping','Indkøb',total?line(total+' stk.',left.map(x=>x.name).join(', ')):'<span>Du mangler ingen varer</span>')+
     block('notes','Seneste noter',recent.map(n=>line(fmt(new Date(n.updated),{day:'numeric',month:'short'}),n.title)).join('')||'<span>Ingen noter endnu</span>');
 }
@@ -228,11 +488,19 @@ document.addEventListener('input',e=>{
   if(e.target.id==='search'){query=e.target.value;filterNotes()}
 });
 $('#profile').onclick=()=>{
-  $('#myName').value=profile();
+  optionsPanel();$('#myName').value=profile();
   $('#settings').showModal();
 };
-$('#prefs').onsubmit=e=>{
+$('#prefs').onsubmit=async e=>{
   e.preventDefault();
+  const checks=[...document.querySelectorAll('#order input')];
+  let avatar;
+  try{avatar=await photo($('#avatarFile').files[0],160)||($('#removePhoto')?.checked?'':data.prefs?.avatar)}catch{return alert('Billedet kunne ikke åbnes')}
+  if(!$('#settings').open)return;
+  const hide=checks.filter(i=>!i.checked).map(i=>i.value);
+  const start=$('#start').value;
+  data.prefs={avatar,hide,start:hide.includes(start)?'home':start,order:checks.map(i=>i.value),color:$('#accent').value,size:Number($('#size').value),buzz:$('#buzz').checked};
+  if(hide.includes(tab))tab='home';
   data.profileName=$('#myName').value.trim()||'Min Hverdag';
   $('#settings').close();
   save();
@@ -264,11 +532,13 @@ document.addEventListener('click',e=>{
 });
 
 refreshClock();
-function render(){
+function render(){draw();configure()}
+function draw(){
 const draft=$('#quick') && tab==='shopping' ? [$('#quick input').value,$('#quick [name=qty]').value]:null;
 $('#profile').textContent='⚙️';
 
 $('#tabs').innerHTML=Object.entries(tabs).map(([k,v])=>'<button class="tab '+(tab===k?'active':'')+'" data-tab="'+k+'" '+(tab===k?'aria-current="page"':'')+'>'+ico(k)+v+'</button>').join('');
+if(tab==='finance'){finance();return}
 if(tab==='home'){$('#view').innerHTML=home();return}
 if(tab==='notes'){
 $('#view').innerHTML=header('Dine noter',data.notes.length+' '+(data.notes.length===1?'note':'noter'),'Ny note')+(data.notes.length?'<input type="search" id="search" placeholder="Søg i noter" aria-label="Søg i noter" value="'+esc(query)+'"><p class="sub" hidden id="noMatch">Ingen noter matcher din søgning.</p><ul class="items notes">'+[...data.notes].reverse().sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)).map(n=>'<li class="item"><div class="content"><h2>'+esc(n.title)+'</h2><p>'+esc(n.body)+'</p><div class="meta">'+noteTimes(n)+'</div></div>'+'<div class="actions">'+action('pin','pin',n.id,n.pinned?'Frigør note':'Fastgør note',n.pinned?'pinned':'')+action('edit','edit',n.id,'Rediger')+action('trash','delete',n.id,'Slet','danger')+'</div></li>').join('')+'</ul>':empty('📝','Ingen noter endnu','Saml dine idéer, huskelister og tanker her.'));filterNotes();return;
@@ -286,10 +556,10 @@ let days=weekCell(month),start=(month.getDay()+6)%7, count=new Date(month.getFul
 for(let i=0;i<start;i++)days+='<span></span>';
 for(let i=1;i<=count;i++){let date=new Date(month.getFullYear(),month.getMonth(),i),k=dateKey(date);
 if(i>1&&date.getDay()===1)days+=weekCell(date);
-days+='<button class="day '+(holiday(k)?'holiday ':'')+(selected===k?'selected ':'')+(k===now?'todaycell ':'')+(data.calendar.some(e=>e.date===k)?'has':'')+'" data-action="date" data-id="'+k+'" aria-label="'+fmt(dateFrom(k),{day:'numeric',month:'long'})+' '+holiday(k)+'" aria-pressed="'+(selected===k)+'">'+i+'</button>'}
-let events=data.calendar.filter(e=>e.date===selected).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+days+='<button class="day '+(holiday(k)?'holiday ':'')+(selected===k?'selected ':'')+(k===now?'todaycell ':'')+(data.calendar.some(e=>occurs(e,k))?'has':'')+'" data-action="date" data-id="'+k+'" aria-label="'+fmt(dateFrom(k),{day:'numeric',month:'long'})+' '+holiday(k)+'" aria-pressed="'+(selected===k)+'">'+i+'</button>'}
+
 const holidays=Object.entries(years.get(month.getFullYear())).filter(([k])=>k.slice(0,7)===dateKey(month).slice(0,7)).sort();
-$('#view').innerHTML=header('Din kalender','Planlæg din hverdag','Ny aftale')+'<div class="panel calendarPanel"><div class="month">'+action('left','prev','','Forrige måned')+'<strong>'+fmt(month,{month:'long',year:'numeric'})+'</strong>'+action('right','next','','Næste måned')+'</div><div class="calendar">'+['Uge','Man','Tir','Ons','Tor','Fre','Lør','Søn'].map(x=>'<div class="weekday">'+x+'</div>').join('')+days+'</div>'+holidays.map(([k,name])=>'<div class="meta holidayText">'+fmt(dateFrom(k),{day:"numeric",month:"short"})+' · '+name+'</div>').join('')+'</div><div class="agenda"><h2>'+fmt(dateFrom(selected),{weekday:'long',day:'numeric',month:'long'})+'</h2>'+(holiday(selected)?'<p class="holidayText">'+holiday(selected)+'</p>':'')+(events.length?'<ul class="items">'+events.map(e=>'<li class="item"><div class="content"><div class="meta">'+esc(e.time||'Hele dagen')+'</div><h2>'+esc(e.title)+'</h2><p>'+esc(e.body)+'</p></div>'+actions(e.id)+'</li>').join('')+'</ul>':empty('📅','Ingen aftaler','Der er plads til nye planer.'))+'</div>';
+drawCalendar('<div class="calendar">'+['Uge','Man','Tir','Ons','Tor','Fre','Lør','Søn'].map(x=>'<div class="weekday">'+x+'</div>').join('')+days+'</div>'+holidays.map(([k,name])=>'<div class="meta holidayText">'+fmt(dateFrom(k),{day:"numeric",month:"short"})+' · '+name+'</div>').join(''));
 }
 let editing=null;
 function clockTime(date){
@@ -308,7 +578,7 @@ function refreshClock(){
   const current=new Date();
   const changed=dateKey(current)!==now||current.getHours()!==today.getHours();
   today=current;now=dateKey(current);
-  if(changed&&tab==='home')$('#view').innerHTML=home();
+  if(changed&&tab==='home')render();
   $('#today').textContent=fmt(current,{weekday:'long',day:'numeric',month:'long'})+' · '+clockTime(current);
   $('#noteClock').textContent='Kl. '+clockTime(current);
 }
@@ -318,10 +588,12 @@ function openEditor(id){
   $('#noteClock').hidden=tab!=='notes';
   refreshClock();
 editing=id;let row=data[tab].find(x=>x.id===id)||{};$('#editorTitle').textContent=(id?'Rediger ':'Ny ')+(tab==='notes'?'note':tab==='calendar'?'aftale':'vare');let title=esc(row.title||row.name||''),body=esc(row.body||'');
-$('#editForm').innerHTML=(tab==='shopping'?'<label>Vare<input name="name" required maxlength="120" value="'+title+'"></label>'+qtyField(quantity(row)):'<label>Titel<input name="title" required maxlength="150" value="'+title+'"></label>'+(tab==='calendar'?'<div class="split"><label>Dato<input type="date" name="date" required value="'+esc(row.date||selected)+'"></label><label>Tid (valgfri)<input type="time" name="time" value="'+esc(row.time||'')+'"></label></div>':'')+'<label>'+(tab==='notes'?'Note':'Beskrivelse')+'<textarea name="body">'+body+'</textarea></label>')+'<div class="dialog-actions"><button type="button" class="secondary" data-action="cancel">Annuller</button><button type="submit" class="primary">Gem</button></div>';$('#editor').showModal();}
-document.addEventListener('click',e=>{let b=e.target.closest('button[data-tab],button[data-action]');if(!b)return;if(b.dataset.tab){if(tab==='home'&&b.dataset.tab==='calendar'){selected=now;month=new Date(today.getFullYear(),today.getMonth(),1)}window.scrollTo(0,0);tab=b.dataset.tab;render();return}let {action:a,id}=b.dataset;if(a==='add')openEditor(null);if(a==='edit')openEditor(id);if(a==='cancel')$('#editor').close();if(a==='delete'&&confirm('Vil du slette denne '+(tab==='shopping'?'vare':tab==='calendar'?'aftale':'note')+'?')){data[tab]=data[tab].filter(x=>x.id!==id);save()}if(a==='clear'&&confirm('Fjern alle købte varer?')){data.shopping=data.shopping.filter(x=>!x.done);save()}if(a==='date'){selected=id;render()}if(a==='prev'||a==='next'){month=new Date(month.getFullYear(),month.getMonth()+(a==='prev'?-1:1),1);selected=dateKey(month);render()}});
+$('#editForm').innerHTML=(tab==='shopping'?'<label>Vare<input name="name" required maxlength="120" value="'+title+'"></label>'+qtyField(quantity(row)):'<label>Titel<input name="title" required maxlength="150" value="'+title+'"></label>'+(tab==='calendar'?'<div class="split"><label>Dato<input type="date" name="date" required value="'+esc(row.date||selected)+'"></label><label>Tid (valgfri)<input type="time" name="time" value="'+esc(row.time||'')+'"></label></div>'+eventFields(row):'')+'<label>'+(tab==='notes'?'Note':'Beskrivelse')+'<textarea name="body">'+body+'</textarea></label>')+'<div class="dialog-actions"><button type="button" class="secondary" data-action="cancel">Annuller</button><button type="submit" class="primary">Gem</button></div>';$('#editor').showModal();}
+document.addEventListener('click',e=>{let b=e.target.closest('button[data-tab],button[data-action]');if(!b)return;if(b.dataset.tab){if(tab==='home'&&b.dataset.tab==='calendar'){selected=now;month=new Date(today.getFullYear(),today.getMonth(),1)}window.scrollTo(0,0);tab=b.dataset.tab;render();return}let {action:a,id}=b.dataset;if(a==='add'){if(tab==='finance')post();else openEditor(null)};if(a==='edit')openEditor(id);if(a==='cancel')$('#editor').close();if(a==='delete'&&confirm('Vil du slette denne '+(tab==='shopping'?'vare':tab==='calendar'?'aftale':'note')+'?')){remember(tab);data[tab]=data[tab].filter(x=>x.id!==id);save()}if(a==='clear'&&confirm('Fjern alle købte varer?')){remember('shopping');data.shopping=data.shopping.filter(x=>!x.done);save()}if(a==='date'){selected=id;render()}if(a==='prev'||a==='next'){if(layout!=='month'){selected=shifted(selected,(a==='prev'?-1:1)*(layout==='week'?7:1));month=dateFrom(selected);month.setDate(1);render();return}month=new Date(month.getFullYear(),month.getMonth()+(a==='prev'?-1:1),1);selected=dateKey(month);render()}});
 document.addEventListener('change',e=>{if(e.target.dataset.action==='toggle'){let row=data.shopping.find(x=>x.id===e.target.dataset.id);if(row){row.done=e.target.checked;save()}}});
-document.addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target);if(e.target.id==='quick'){let name=String(f.get('name')).trim();if(!name)return;e.target.reset();data.shopping.push({id:uid(),name,qty:Number(f.get("qty")),done:false});save();$('#quick input').focus();return}if(e.target.id!=='editForm')return;let title=String(f.get(tab==='shopping'?'name':'title')||'').trim();if(!title)return;let old=data[tab].find(x=>x.id===editing),row={id:editing||uid()};if(tab==='shopping'){row.name=title;row.qty=Number(f.get("qty"));row.done=old?.done||false}else{row.title=title;row.body=String(f.get('body')||'');row.updated=Date.now();if(tab==='notes'){row.created=old?old.created:row.updated;row.pinned=!!old?.pinned;query=''}if(tab==='calendar'){row.date=String(f.get('date'));row.time=String(f.get('time')||'');selected=row.date;let d=dateFrom(selected);month=new Date(d.getFullYear(),d.getMonth(),1)}}if(old)data[tab]=data[tab].map(x=>x.id===editing?row:x);else data[tab].push(row);$('#editor').close();save()});
+document.addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target);if(e.target.id==='quick'){let name=String(f.get('name')).trim();if(!name)return;e.target.reset();data.shopping.push({id:uid(),name,qty:Number(f.get("qty")),done:false});save();$('#quick input').focus();return}if(e.target.id!=='editForm')return;let title=String(f.get(tab==='shopping'?'name':'title')||'').trim();if(!title)return;let old=data[tab].find(x=>x.id===editing),row={id:editing||uid()};if(tab==='shopping'){row.name=title;row.qty=Number(f.get("qty"));row.done=old?.done||false}else{row.title=title;row.body=String(f.get('body')||'');row.updated=Date.now();if(tab==='notes'){row.created=old?old.created:row.updated;row.pinned=!!old?.pinned;query=''}if(tab==='calendar'){row.date=String(f.get('date'));row.kind=f.get('kind');row.repeat=row.kind==='birthday'?'year':f.get('repeat');row.address=f.get('address');row.count=f.has('count');row.until=f.get('until');
+if(row.until&&row.until<row.date)return alert('Vælg en slutdato efter starten.');
+row.time=String(f.get('time')||'');selected=row.date;let d=dateFrom(selected);month=new Date(d.getFullYear(),d.getMonth(),1)}}if(old)data[tab]=data[tab].map(x=>x.id===editing?row:x);else data[tab].push(row);$('#editor').close();save()});
 render();
 </script>
 <script>
@@ -376,3 +648,4 @@ render();
 })();
 </script>
 </body></html>
+
