@@ -19,4 +19,7 @@ Denne version har ikke login, AI-integration, iPhone-kalendersynkronisering elle
 ## Version 2
 Angiv antal i hele styk fra 1 til 9999. Ældre varer vises som 1 stk. Tryk på blyanten for at rette antallet. Et tryk på varen markerer hele rækken som købt.
 
-Ved næste udgivelse skal app-version i index.html sættes til 3. Appen tjekker ved åbning, tilbagevenden og genetableret internetforbindelse.
+Ved næste udgivelse skal app-version i index.html sættes til 4. Appen tjekker ved åbning, tilbagevenden og genetableret internetforbindelse.
+
+## Version 3
+Klokken vises i toppen og ved redigering af noter. Nye noter viser oprettelsestidspunktet. Ældre noter viser seneste lagring.
