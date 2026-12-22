@@ -141,7 +141,6 @@ applyTheme(initialDark);
 <dialog id="settings"><h2>Indstillinger</h2>
 <form id="prefs" class="form-grid">
 <label>Dit navn<input id="myName" maxlength="32" required></label>
-<label>Tema<select id="mode"><option value="auto">Følg telefonen</option><option value="light">Lyst</option><option value="dark">Mørkt</option></select></label>
 <span class="meta">Min Hverdag · Version 4.0</span>
 <div class="dialog-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Annuller</button><button class="primary">Gem</button></div></form></dialog>
 <dialog id="editor"><h2 id="editorTitle"></h2><div id="noteClock" class="meta" style="margin:-8px 0 16px" hidden></div><form id="editForm" class="form-grid"></form></dialog>
@@ -230,17 +229,11 @@ document.addEventListener('input',e=>{
 });
 $('#profile').onclick=()=>{
   $('#myName').value=profile();
-  $('#mode').value=localStorage.getItem('minHverdag.theme')||'auto';
   $('#settings').showModal();
 };
 $('#prefs').onsubmit=e=>{
   e.preventDefault();
   data.profileName=$('#myName').value.trim()||'Min Hverdag';
-  const mode=$('#mode').value;
-  if(mode==='auto')localStorage.removeItem('minHverdag.theme');
-  else localStorage.setItem('minHverdag.theme',mode);
-  applyTheme(mode==='auto'?matchMedia('(prefers-color-scheme: dark)').matches:mode==='dark');
-  labelTheme();
   $('#settings').close();
   save();
 };
