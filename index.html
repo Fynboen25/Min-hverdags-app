@@ -11,11 +11,56 @@
 <link rel="apple-touch-icon" href="icon.png">
 <style>
 *{box-sizing:border-box} :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1b2635;background:#f5f7fb;font-size:16px;--blue:#284e9f;--muted:#607085} body{margin:0} button,input,textarea{font:inherit} button{cursor:pointer} button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #88aaff;outline-offset:2px} .shell{max-width:780px;margin:auto;padding:calc(env(safe-area-inset-top) + 24px) 20px 115px} header{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px} .brand{font-weight:800;font-size:1.12rem;letter-spacing:-.03em}.today{font-size:.875rem;color:var(--muted);text-transform:capitalize;margin-top:5px}.avatar{display:grid;place-items:center;background:#e4eafb;color:var(--blue);font-weight:800;width:43px;height:43px;border-radius:16px}.heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px} h1{font-size:2rem;line-height:1.1;letter-spacing:-.05em;margin:0 0 6px} h2{font-size:1.05rem;margin:0} .sub{color:var(--muted);margin:0;line-height:1.5}.primary{border:0;background:var(--blue);color:white;border-radius:14px;font-weight:650;padding:13px 15px;white-space:nowrap;min-height:44px}.secondary,.iconbtn{background:white;border:1px solid #dfe5ef;border-radius:12px;color:#34475f;padding:10px 12px;min-height:44px}.danger{color:#ab3448}.panel,.item,.empty{background:#fff;border:1px solid #e1e6ef;border-radius:19px;padding:18px;box-shadow:0 4px 16px #2b3d6610}.empty{text-align:center;padding:35px 20px;margin-top:18px}.empty .big{font-size:2rem;margin-bottom:10px}.empty p{color:var(--muted);line-height:1.5;margin:10px 0}.items{display:grid;gap:12px;list-style:none;padding:0;margin:16px 0}.item{display:flex;align-items:flex-start;gap:12px;min-width:0}.content{flex:1;min-width:0;overflow-wrap:anywhere}.content p{white-space:pre-wrap;line-height:1.5;margin:7px 0;color:#46576e}.meta{font-size:.8rem;color:var(--muted);margin-top:7px}.actions{display:flex;gap:6px;flex-shrink:0}.iconbtn{padding:9px;min-width:44px;display:grid;place-items:center}.iconbtn svg,.tab svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.tabs{position:fixed;left:0;right:0;bottom:0;background:#ffffffec;backdrop-filter:blur(16px);border-top:1px solid #e1e6ef;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:3}.tab{border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 12px;font-size:.85rem;font-weight:650;width: min(33%, 220px);border-radius:14px}.tab.active{color:var(--blue);background:#e8eefc}.tab.active svg{stroke-width:2.2}.quick{display:flex;gap:9px}.quick input{flex:1;min-width:0} input,textarea{display:block;width:100%;border:1px solid #d9e1eb;border-radius:12px;padding:13px;min-height:45px;color:#1b2635;background:#fff} textarea{resize:vertical;min-height:120px}.form-grid{display:grid;gap:14px} label{display:grid;gap:7px;font-size:.9rem;font-weight:650}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px} dialog{border:1px solid #dfe5ef;background:white;border-radius:24px;padding:22px;width:calc(100% - 32px);max-width:480px;color:inherit;box-shadow:0 16px 60px #14233b33} dialog::backdrop{background:#17243888} dialog h2{font-size:1.4rem;margin-bottom:18px} .check{width:23px;height:23px;min-height:0;accent-color:var(--blue);flex:none;margin-top:1px}.done .content{text-decoration:line-through;color:#607085}.progress{height:7px;background:#e9edf5;border-radius:99px;overflow:hidden;margin:12px 0 0}.progress span{display:block;height:100%;background:#4371cf}.month{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.month strong{text-transform:capitalize}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.weekday{text-align:center;font-size:.8rem;color:var(--muted);padding:4px 0}.day{position:relative;display:grid;place-items:center;border:0;background:transparent;color:inherit;border-radius:12px;min-height:42px;font-weight:550;padding:4px}.day.selected{background:var(--blue);color:white}.day.todaycell:not(.selected){box-shadow:inset 0 0 0 2px var(--blue)}.day.has:after{content:"";position:absolute;bottom:2px;background:currentColor;width:4px;height:4px;border-radius:50%}.agenda{margin-top:22px}.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}.notice{font-size:.82rem;color:#6b798c;margin-top:24px;line-height:1.5}.error{color:#ab3448;margin-top:10px} [hidden]{display:none!important}@media(min-width:650px){.shell{padding-top:36px}.items.notes{grid-template-columns:1fr 1fr}.tab{font-size:.95rem}.panel{padding:22px}} 
+
+#theme{margin-left:auto;margin-right:10px}
+:root{color-scheme:light}
+:root.dark{color-scheme:dark;background:#101722;color:#edf3ff;--blue:#a4c4ff;--muted:#b0bfd5}
+.dark :is(.panel,.item,.empty,dialog,.secondary,.iconbtn,input,textarea){background:#1b2637;border-color:#43536b;color:#edf3ff}
+.dark :is(.content p,.notice,.done .content){color:var(--muted)}
+.dark :is(.avatar,.tab.active,.progress){background:#293e60}
+.dark :is(.primary,.day.selected){color:#101722}
+.dark .progress span{background:var(--blue)}
+.dark .tabs{background:#151f30f5;border-color:#354660}
+.dark :is(.danger,.error){color:#ff9daa}
+.dark dialog::backdrop{background:#0009}
+.dark .moon, :root:not(.dark) .sun{display:none}
 </style>
+<script>
+function applyTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#101722' : '#f5f7fb';
+}
+let initialDark = matchMedia('(prefers-color-scheme: dark)').matches;
+try {
+  const saved = localStorage.getItem('minHverdag.theme');
+  if (saved) initialDark = saved === 'dark';
+} catch {}
+applyTheme(initialDark);
+</script>
 </head>
 <body>
 <main class="shell">
-<header><div><div class="brand">Min Hverdag</div><div class="today" id="today"></div></div><div class="avatar" aria-label="Tobias">T</div></header>
+<header><div><div class="brand">Min Hverdag</div><div class="today" id="today"></div></div><button type="button" class="iconbtn" id="theme">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path class="moon" d="M21 13A9 9 0 0 1 11 3a7 7 0 0 0 10 10Z"/>
+<g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+</svg></button><div class="avatar" aria-label="Tobias">T</div></header>
+<script>
+{
+  const button = document.getElementById('theme');
+  function labelTheme() {
+    button.title = document.documentElement.classList.contains('dark') ? 'Skift til lyst tema' : 'Skift til mørkt tema';
+    button.setAttribute('aria-label', button.title);
+  }
+  labelTheme();
+  button.onclick = () => {
+    const dark = !document.documentElement.classList.contains('dark');
+    applyTheme(dark);
+    labelTheme();
+    try { localStorage.setItem('minHverdag.theme', dark ? 'dark' : 'light'); } catch {}
+  };
+}
+</script>
 <section id="view"></section>
 <p class="notice">Dine data gemmes lokalt i denne browser. De synkroniseres ikke automatisk mellem enheder.</p>
 <p id="error" class="error" role="alert" hidden></p>
