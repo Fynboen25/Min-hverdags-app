@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f5f7fb">
 <!-- Forøg app-version ved hver udgivelse. -->
-<meta name="app-version" content="3">
+<meta name="app-version" content="4">
 <title>Min Hverdag</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png?v=2">
@@ -48,6 +48,46 @@ input[name=qty]::-webkit-inner-spin-button{appearance:none}
 .shop-list .iconbtn svg{width:18px;height:18px}
 .shop-list .done b{background:transparent;color:var(--muted)}
 .shop-list .iconbtn:focus-visible{outline-offset:-4px}
+.avatar{border:none;flex:none}
+.today{text-transform:none}.today:first-letter{text-transform:uppercase}
+.tab{width:25%;max-width:180px;padding-inline:0}
+.welcome{background:radial-gradient(circle at 100% -30%,#66bfe7,transparent 58%),linear-gradient(125deg,#183679,#3864c0);color:white;padding:22px;border-radius:22px}
+.welcome small{letter-spacing:.11em;font-weight:700}
+.welcome h1{margin:10px 0 22px;overflow-wrap:anywhere;font-size:1.75rem}
+.shortcuts{display:flex;gap:7px}
+.shortcuts button{background:#ffffff24;border:1px solid #ffffff50;color:white;flex:1;min-height:44px;border-radius:13px;font-size:.92rem;font-weight:600;padding:0}
+.summary{display:grid;gap:13px;width:100%;margin-top:13px;color:inherit;text-align:left}
+.summary strong,.line{display:flex;align-items:center;gap:10px}
+.summary strong{font-size:1.08rem}
+.summary svg{width:21px;height:21px;stroke:var(--blue);fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.summary svg:last-child{margin-left:auto}
+.summary>span,.line b{font-size:.92rem;color:var(--muted)}
+.line b{white-space:nowrap;color:var(--blue)}
+.line span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+select{background:inherit;color:inherit;border:1px solid #8797af80;border-radius:12px;padding:12px}
+.notes .item{display:block}
+.notes .actions{margin-top:10px;justify-content:end}
+.notes .actions button:first-child{margin-right:auto}
+.notes .pinned{border-color:var(--blue)}
+.pinned svg{fill:currentColor;color:var(--blue)}
+.calendar{grid-template-columns:26px repeat(7,minmax(0,1fr));gap:2px}
+.week{align-self:center;text-align:center;font-size:.78rem;color:var(--muted);font-weight:bold}
+.day.holiday:not(.selected),.holidayText{color:#bb304f;font-weight:700}
+.dark .day.holiday:not(.selected),.dark .holidayText{color:#ffacbc}
+.shop-list .actions{align-items:center}
+.shop-list .actions b{min-width:24px;text-align:center;padding:4px 2px}
+.shop-list .iconbtn{min-width:38px;padding:5px}
+.shop-list button:disabled{opacity:.35}
+@media(max-width:440px){
+ .shell{padding-inline:14px}.calendar .weekday{padding-inline:0}
+ .calendar .day{font-size:.9rem;min-height:37px}
+ .calendarPanel{padding:10px}
+ .heading h1{font-size:1.55rem}
+ .shop-list li{padding-inline:3px}
+ .shop-list label{gap:6px}
+ .shop-list .iconbtn{min-width:34px}
+ .welcome{padding:17px}
+}
 </style>
 <script>
 // Safari kan ignorere viewport-grænser ved knibezoom.
@@ -75,7 +115,7 @@ applyTheme(initialDark);
 <svg viewBox="0 0 24 24" aria-hidden="true">
 <path class="moon" d="M21 13A9 9 0 0 1 11 3a7 7 0 0 0 10 10Z"/>
 <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
-</svg></button><div class="avatar" aria-label="Tobias">T</div></header>
+</svg></button><button class="avatar" id="profile" aria-label="Indstillinger">⚙️</button></header>
 <script>
 {
   const button = document.getElementById('theme');
@@ -83,6 +123,7 @@ applyTheme(initialDark);
     button.title = document.documentElement.classList.contains('dark') ? 'Skift til lyst tema' : 'Skift til mørkt tema';
     button.setAttribute('aria-label', button.title);
   }
+  window.labelTheme=labelTheme;
   labelTheme();
   button.onclick = () => {
     const dark = !document.documentElement.classList.contains('dark');
@@ -97,6 +138,12 @@ applyTheme(initialDark);
 <p id="error" class="error" role="alert" hidden></p>
 </main>
 <nav class="tabs" aria-label="Hovedmenu" id="tabs"></nav>
+<dialog id="settings"><h2>Indstillinger</h2>
+<form id="prefs" class="form-grid">
+<label>Dit navn<input id="myName" maxlength="32" required></label>
+<label>Tema<select id="mode"><option value="auto">Følg telefonen</option><option value="light">Lyst</option><option value="dark">Mørkt</option></select></label>
+<span class="meta">Min Hverdag · Version 4.0</span>
+<div class="dialog-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Annuller</button><button class="primary">Gem</button></div></form></dialog>
 <dialog id="editor"><h2 id="editorTitle"></h2><div id="noteClock" class="meta" style="margin:-8px 0 16px" hidden></div><form id="editForm" class="form-grid"></form></dialog>
 <script>
 'use strict';
@@ -107,12 +154,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dateFrom=s=>new Date(s+'T12:00:00');
 const fmt=(d,opts)=>new Intl.DateTimeFormat('da-DK',opts).format(d);
-const today=new Date(), now=dateKey(today); let selected=now, month=new Date(today.getFullYear(),today.getMonth(),1), tab='notes', data={notes:[],calendar:[],shopping:[]};
+let today=new Date(), now=dateKey(today); let selected=now, month=new Date(today.getFullYear(),today.getMonth(),1), tab='home', data={notes:[],calendar:[],shopping:[]};
 try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&['notes','calendar','shopping'].every(k=>Array.isArray(saved[k])))data=saved;}catch(e){showError('Gemte data kunne ikke indlæses.');}
 function showError(s){$('#error').textContent=s;$('#error').hidden=false}
 function save(){try{localStorage.setItem(key,JSON.stringify(data));$('#error').hidden=true}catch(e){showError('Data kunne ikke gemmes i browseren. Ændringer kan gå tabt.')}render()}
 const uid=()=>globalThis.crypto?.randomUUID?.()??Date.now().toString(36)+Math.random().toString(36).slice(2);
-const tabs={notes:'Noter',calendar:'Kalender',shopping:'Indkøb'};
+const tabs={home:'Min dag',notes:'Noter',calendar:'Kalender',shopping:'Indkøb'};
 const action=(icon,action,id,label,cls='')=>'<button class="iconbtn '+cls+'" data-action="'+action+'" data-id="'+esc(id)+'" aria-label="'+label+'">'+ico(icon)+'</button>';
 function quantity(item){
   return Number.isSafeInteger(item.qty) && item.qty>0 ? item.qty : 1;
@@ -126,23 +173,130 @@ document.addEventListener('focusin', e=>{
 const actions=id=>'<div class="actions">'+action('edit','edit',id,'Rediger')+action('trash','delete',id,'Slet','danger')+'</div>';
 const empty=(icon,title,desc)=>'<div class="empty"><div class="big">'+icon+'</div><h2>'+title+'</h2><p>'+desc+'</p></div>';
 const header=(title,desc,btn)=>'<div class="heading"><div><h1>'+title+'</h1><p class="sub">'+desc+'</p></div>'+(btn?'<button class="primary" data-action="add">+ '+btn+'</button>':'')+'</div>';
+icons.home='<path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/>';
+icons.pin='<path d="M8 3h8l-1 8 4 4H5l4-4zM12 15v7"/>';
+icons.plus='<path d="M5 12h14M12 5v14"/>';
+icons.minus='<path d="M5 12h14"/>';
+let query='';
+const profile=()=>data.profileName||'Home';
+function home(){
+  const hour=new Date().getHours();
+  const greeting=hour<5?'Godnat':hour<10?'Godmorgen':hour<18?'Goddag':'Godaften';
+  const events=data.calendar.filter(e=>e.date===now).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  const recent=[...data.notes].sort((a,b)=>b.updated-a.updated).slice(0,3);
+  const left=data.shopping.filter(x=>!x.done);
+  const total=left.reduce((n,x)=>n+quantity(x),0);
+  const block=(k,title,body)=>'<button class="panel summary" data-tab="'+k+'"><strong>'+ico(k)+title+ico('right')+'</strong>'+body+'</button>';
+  const line=(a,b)=>'<span class="line"><b>'+esc(a)+'</b><span>'+esc(b)+'</span></span>';
+  return '<section class="welcome"><small>MIN DAG · UGE '+week(today)+'</small><h1>'+greeting+', '+esc(profile())+'</h1>'+
+    '<div class="shortcuts">'+Object.keys(tabs).slice(1).map((k,i)=>'<button data-new="'+k+'">+ '+['Note','Aftale','Vare'][i]+'</button>').join('')+'</div></section>'+
+    block('calendar','I dag', (holiday(now)?line('Helligdag',holiday(now)):'')+(events.map(e=>line(e.time||'Hele dagen',e.title)).join('')||'<span>Ingen aftaler i dag</span>'))+
+    block('shopping','Indkøb',total?line(total+' stk.',left.map(x=>x.name).join(', ')):'<span>Du mangler ingen varer</span>')+
+    block('notes','Seneste noter',recent.map(n=>line(fmt(new Date(n.updated),{day:'numeric',month:'short'}),n.title)).join('')||'<span>Ingen noter endnu</span>');
+}
+function week(date){
+  const d=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));
+  d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));
+  return Math.ceil(((d-Date.UTC(d.getUTCFullYear(),0,1))/86400000+1)/7);
+}
+const years=new Map();
+function holiday(key){
+  const y=Number(key.slice(0,4));
+  if(!years.has(y)){
+    // Gregoriansk påske efter Meeus/Jones/Butcher
+    const f=Math.floor,a=y%19,b=f(y/100),c=y%100,d=f(b/4),e=b%4;
+    const g=f((b-f((b+8)/25)+1)/3),h=(19*a+b-d-g+15)%30;
+    const l=(32+2*e+2*f(c/4)-h-c%4)%7,m=f((a+11*h+22*l)/451);
+    const t=h+l-7*m+114;
+    const dates={[y+'-01-01']:'Nytårsdag',[y+'-12-25']:'Juledag',[y+'-12-26']:'2. juledag'};
+    const movable=[[-7,'Palmesøndag'],[-3,'Skærtorsdag'],[-2,'Langfredag'],[0,'Påskedag'],[1,'2. påskedag'],[39,'Kristi himmelfartsdag'],[49,'Pinsedag'],[50,'2. pinsedag']];
+    if(y<2024) movable.push([26,'Store bededag']);
+    for(const [offset,name] of movable) dates[dateKey(new Date(y,f(t/31)-1,t%31+1+offset))]=name;
+    years.set(y,dates);
+  }
+  return years.get(y)[key]||'';
+}
+function filterNotes(){
+  const term=query.trim().toLocaleLowerCase('da');
+  let matches=0;
+  document.querySelectorAll('.notes li').forEach(li=>{
+    li.hidden=!li.querySelector('.content').textContent.toLocaleLowerCase('da').includes(term);
+    if(!li.hidden)matches++;
+  });
+  if($('#noMatch'))$('#noMatch').hidden=matches>0;
+}
+document.addEventListener('input',e=>{
+  if(e.target.id==='search'){query=e.target.value;filterNotes()}
+});
+$('#profile').onclick=()=>{
+  $('#myName').value=profile();
+  $('#mode').value=localStorage.getItem('minHverdag.theme')||'auto';
+  $('#settings').showModal();
+};
+$('#prefs').onsubmit=e=>{
+  e.preventDefault();
+  data.profileName=$('#myName').value.trim()||'Min Hverdag';
+  const mode=$('#mode').value;
+  if(mode==='auto')localStorage.removeItem('minHverdag.theme');
+  else localStorage.setItem('minHverdag.theme',mode);
+  applyTheme(mode==='auto'?matchMedia('(prefers-color-scheme: dark)').matches:mode==='dark');
+  labelTheme();
+  $('#settings').close();
+  save();
+};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{
+  if(!localStorage.getItem('minHverdag.theme')){applyTheme(e.matches);labelTheme()}
+});
+document.addEventListener('click',e=>{
+  const quick=e.target.closest('[data-new]');
+  if(quick){
+    tab=quick.dataset.new;
+    if(tab==='calendar'){selected=now;month=new Date(today.getFullYear(),today.getMonth(),1)}
+    render();
+    if(tab==='shopping')$('#quick input').focus();else openEditor(null);
+  }
+  const btn=e.target.closest('button[data-action]');
+  if(!btn)return;
+  const {action:a,id}=btn.dataset;
+  if(a==='pin'){
+    const note=data.notes.find(n=>n.id===id);
+    note.pinned=!note.pinned;
+    save();
+  }
+  if(a==='plus'||a==='minus'){
+    const x=data.shopping.find(x=>x.id===id);
+    x.qty=Math.min(9999,Math.max(1,quantity(x)+(a==='plus'?1:-1)));
+    save();
+  }
+});
+
 refreshClock();
 function render(){
+const draft=$('#quick') && tab==='shopping' ? [$('#quick input').value,$('#quick [name=qty]').value]:null;
+$('#profile').textContent='⚙️';
+
 $('#tabs').innerHTML=Object.entries(tabs).map(([k,v])=>'<button class="tab '+(tab===k?'active':'')+'" data-tab="'+k+'" '+(tab===k?'aria-current="page"':'')+'>'+ico(k)+v+'</button>').join('');
+if(tab==='home'){$('#view').innerHTML=home();return}
 if(tab==='notes'){
-$('#view').innerHTML=header('Dine noter',data.notes.length+' '+(data.notes.length===1?'note':'noter'),'Ny note')+(data.notes.length?'<ul class="items notes">'+[...data.notes].reverse().map(n=>'<li class="item"><div class="content"><h2>'+esc(n.title)+'</h2><p>'+esc(n.body)+'</p><div class="meta">'+noteTimes(n)+'</div></div>'+actions(n.id)+'</li>').join('')+'</ul>':empty('📝','Ingen noter endnu','Saml dine idéer, huskelister og tanker her.'));return;
+$('#view').innerHTML=header('Dine noter',data.notes.length+' '+(data.notes.length===1?'note':'noter'),'Ny note')+(data.notes.length?'<input type="search" id="search" placeholder="Søg i noter" aria-label="Søg i noter" value="'+esc(query)+'"><p class="sub" hidden id="noMatch">Ingen noter matcher din søgning.</p><ul class="items notes">'+[...data.notes].reverse().sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)).map(n=>'<li class="item"><div class="content"><h2>'+esc(n.title)+'</h2><p>'+esc(n.body)+'</p><div class="meta">'+noteTimes(n)+'</div></div>'+'<div class="actions">'+action('pin','pin',n.id,n.pinned?'Frigør note':'Fastgør note',n.pinned?'pinned':'')+action('edit','edit',n.id,'Rediger')+action('trash','delete',n.id,'Slet','danger')+'</div></li>').join('')+'</ul>':empty('📝','Ingen noter endnu','Saml dine idéer, huskelister og tanker her.'));filterNotes();return;
 }
 if(tab==='shopping'){
 const done=data.shopping.filter(x=>x.done).length,total=data.shopping.length;
 const pieces=data.shopping.reduce((sum,n)=>sum+quantity(n),0);
 const bought=data.shopping.reduce((sum,n)=>sum+(n.done?quantity(n):0),0);
-$('#view').innerHTML=header('Indkøbsliste',bought+' af '+pieces+' stk. købt','')+'<div class="panel shop-form"><form id="quick" class="quick"><label>Vare<input name="name" aria-label="Ny vare" placeholder="Fx mælk" required maxlength="120"></label>'+qtyField(1)+'<button class="primary">Tilføj</button></form><div class="progress" role="progressbar" aria-label="Købte varer" aria-valuenow="'+bought+'" aria-valuemax="'+Math.max(pieces,1)+'"><span style="width:'+(pieces?bought/pieces*100:0)+'%"></span></div></div>'+(total?'<ul class="items panel shop-list">'+[...data.shopping].sort((a,b)=>a.done-b.done).map(n=>'<li class="'+(n.done?'done':'')+'"><label><input class="check" type="checkbox" data-action="toggle" data-id="'+esc(n.id)+'" aria-label="Markér '+esc(n.name)+' som købt" '+(n.done?'checked':'')+'><b>'+quantity(n)+' ×</b><span class="content">'+esc(n.name)+'</span></label>'+actions(n.id)+'</li>').join('')+'</ul>':empty('🛒','Listen er tom','Tilføj det, du skal have med fra butikken.'))+(done?'<button class="secondary" data-action="clear">Fjern købte varer</button>':'');return;
+$('#view').innerHTML=header('Indkøbsliste',bought+' af '+pieces+' stk. købt','')+'<div class="panel shop-form"><form id="quick" class="quick"><label>Vare<input name="name" aria-label="Ny vare" placeholder="Fx mælk" required maxlength="120"></label>'+qtyField(1)+'<button class="primary">Tilføj</button></form><div class="progress" role="progressbar" aria-label="Købte varer" aria-valuenow="'+bought+'" aria-valuemax="'+Math.max(pieces,1)+'"><span style="width:'+(pieces?bought/pieces*100:0)+'%"></span></div></div>'+(total?'<ul class="items panel shop-list">'+[...data.shopping].sort((a,b)=>a.done-b.done).map(n=>'<li class="'+(n.done?'done':'')+'"><label><input class="check" type="checkbox" data-action="toggle" data-id="'+esc(n.id)+'" aria-label="Markér '+esc(n.name)+' som købt" '+(n.done?'checked':'')+'><span class="content">'+esc(n.name)+'</span></label>'+'<div class="actions">'+action('minus','minus',n.id,'Færre '+esc(n.name)).replace('<button',quantity(n)<=1?'<button disabled':'<button')+'<b>'+quantity(n)+'</b>'+action('plus','plus',n.id,'Flere '+esc(n.name)).replace('<button',quantity(n)>=9999?'<button disabled':'<button')+action('edit','edit',n.id,'Rediger')+action('trash','delete',n.id,'Slet','danger')+'</div></li>').join('')+'</ul>':empty('🛒','Listen er tom','Tilføj det, du skal have med fra butikken.'))+(done?'<button class="secondary" data-action="clear">Fjern købte varer</button>':'');
+if(draft){$('#quick input').value=draft[0];$('#quick [name=qty]').value=draft[1]}
+return;
 }
-let days='',start=(month.getDay()+6)%7, count=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+const weekCell=d=>'<span class="week">'+week(d)+'</span>';
+let days=weekCell(month),start=(month.getDay()+6)%7, count=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
 for(let i=0;i<start;i++)days+='<span></span>';
-for(let i=1;i<=count;i++){let k=dateKey(new Date(month.getFullYear(),month.getMonth(),i));days+='<button class="day '+(selected===k?'selected ':'')+(k===now?'todaycell ':'')+(data.calendar.some(e=>e.date===k)?'has':'')+'" data-action="date" data-id="'+k+'" aria-label="'+fmt(dateFrom(k),{day:'numeric',month:'long'})+'" aria-pressed="'+(selected===k)+'">'+i+'</button>'}
+for(let i=1;i<=count;i++){let date=new Date(month.getFullYear(),month.getMonth(),i),k=dateKey(date);
+if(i>1&&date.getDay()===1)days+=weekCell(date);
+days+='<button class="day '+(holiday(k)?'holiday ':'')+(selected===k?'selected ':'')+(k===now?'todaycell ':'')+(data.calendar.some(e=>e.date===k)?'has':'')+'" data-action="date" data-id="'+k+'" aria-label="'+fmt(dateFrom(k),{day:'numeric',month:'long'})+' '+holiday(k)+'" aria-pressed="'+(selected===k)+'">'+i+'</button>'}
 let events=data.calendar.filter(e=>e.date===selected).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
-$('#view').innerHTML=header('Din kalender','Planlæg din hverdag','Ny aftale')+'<div class="panel"><div class="month">'+action('left','prev','','Forrige måned')+'<strong>'+fmt(month,{month:'long',year:'numeric'})+'</strong>'+action('right','next','','Næste måned')+'</div><div class="calendar">'+['Man','Tir','Ons','Tor','Fre','Lør','Søn'].map(x=>'<div class="weekday">'+x+'</div>').join('')+days+'</div></div><div class="agenda"><h2>'+fmt(dateFrom(selected),{weekday:'long',day:'numeric',month:'long'})+'</h2>'+(events.length?'<ul class="items">'+events.map(e=>'<li class="item"><div class="content"><div class="meta">'+esc(e.time||'Hele dagen')+'</div><h2>'+esc(e.title)+'</h2><p>'+esc(e.body)+'</p></div>'+actions(e.id)+'</li>').join('')+'</ul>':empty('📅','Ingen aftaler','Der er plads til nye planer.'))+'</div>';
+const holidays=Object.entries(years.get(month.getFullYear())).filter(([k])=>k.slice(0,7)===dateKey(month).slice(0,7)).sort();
+$('#view').innerHTML=header('Din kalender','Planlæg din hverdag','Ny aftale')+'<div class="panel calendarPanel"><div class="month">'+action('left','prev','','Forrige måned')+'<strong>'+fmt(month,{month:'long',year:'numeric'})+'</strong>'+action('right','next','','Næste måned')+'</div><div class="calendar">'+['Uge','Man','Tir','Ons','Tor','Fre','Lør','Søn'].map(x=>'<div class="weekday">'+x+'</div>').join('')+days+'</div>'+holidays.map(([k,name])=>'<div class="meta holidayText">'+fmt(dateFrom(k),{day:"numeric",month:"short"})+' · '+name+'</div>').join('')+'</div><div class="agenda"><h2>'+fmt(dateFrom(selected),{weekday:'long',day:'numeric',month:'long'})+'</h2>'+(holiday(selected)?'<p class="holidayText">'+holiday(selected)+'</p>':'')+(events.length?'<ul class="items">'+events.map(e=>'<li class="item"><div class="content"><div class="meta">'+esc(e.time||'Hele dagen')+'</div><h2>'+esc(e.title)+'</h2><p>'+esc(e.body)+'</p></div>'+actions(e.id)+'</li>').join('')+'</ul>':empty('📅','Ingen aftaler','Der er plads til nye planer.'))+'</div>';
 }
 let editing=null;
 function clockTime(date){
@@ -158,9 +312,12 @@ function noteTimes(note){
   return 'Oprettet '+first+(first===last?'':'<br>Rettet '+last);
 }
 function refreshClock(){
-  const now=new Date();
-  $('#today').textContent=fmt(now,{weekday:'long',day:'numeric',month:'long'})+' · '+clockTime(now);
-  $('#noteClock').textContent='Kl. '+clockTime(now);
+  const current=new Date();
+  const changed=dateKey(current)!==now||current.getHours()!==today.getHours();
+  today=current;now=dateKey(current);
+  if(changed&&tab==='home')$('#view').innerHTML=home();
+  $('#today').textContent=fmt(current,{weekday:'long',day:'numeric',month:'long'})+' · '+clockTime(current);
+  $('#noteClock').textContent='Kl. '+clockTime(current);
 }
 setInterval(refreshClock,10000);
 document.addEventListener('visibilitychange',refreshClock);
@@ -169,9 +326,9 @@ function openEditor(id){
   refreshClock();
 editing=id;let row=data[tab].find(x=>x.id===id)||{};$('#editorTitle').textContent=(id?'Rediger ':'Ny ')+(tab==='notes'?'note':tab==='calendar'?'aftale':'vare');let title=esc(row.title||row.name||''),body=esc(row.body||'');
 $('#editForm').innerHTML=(tab==='shopping'?'<label>Vare<input name="name" required maxlength="120" value="'+title+'"></label>'+qtyField(quantity(row)):'<label>Titel<input name="title" required maxlength="150" value="'+title+'"></label>'+(tab==='calendar'?'<div class="split"><label>Dato<input type="date" name="date" required value="'+esc(row.date||selected)+'"></label><label>Tid (valgfri)<input type="time" name="time" value="'+esc(row.time||'')+'"></label></div>':'')+'<label>'+(tab==='notes'?'Note':'Beskrivelse')+'<textarea name="body">'+body+'</textarea></label>')+'<div class="dialog-actions"><button type="button" class="secondary" data-action="cancel">Annuller</button><button type="submit" class="primary">Gem</button></div>';$('#editor').showModal();}
-document.addEventListener('click',e=>{let b=e.target.closest('button[data-tab],button[data-action]');if(!b)return;if(b.dataset.tab){tab=b.dataset.tab;render();return}let {action:a,id}=b.dataset;if(a==='add')openEditor(null);if(a==='edit')openEditor(id);if(a==='cancel')$('#editor').close();if(a==='delete'&&confirm('Vil du slette denne '+(tab==='shopping'?'vare':tab==='calendar'?'aftale':'note')+'?')){data[tab]=data[tab].filter(x=>x.id!==id);save()}if(a==='clear'&&confirm('Fjern alle købte varer?')){data.shopping=data.shopping.filter(x=>!x.done);save()}if(a==='date'){selected=id;render()}if(a==='prev'||a==='next'){month=new Date(month.getFullYear(),month.getMonth()+(a==='prev'?-1:1),1);selected=dateKey(month);render()}});
+document.addEventListener('click',e=>{let b=e.target.closest('button[data-tab],button[data-action]');if(!b)return;if(b.dataset.tab){if(tab==='home'&&b.dataset.tab==='calendar'){selected=now;month=new Date(today.getFullYear(),today.getMonth(),1)}window.scrollTo(0,0);tab=b.dataset.tab;render();return}let {action:a,id}=b.dataset;if(a==='add')openEditor(null);if(a==='edit')openEditor(id);if(a==='cancel')$('#editor').close();if(a==='delete'&&confirm('Vil du slette denne '+(tab==='shopping'?'vare':tab==='calendar'?'aftale':'note')+'?')){data[tab]=data[tab].filter(x=>x.id!==id);save()}if(a==='clear'&&confirm('Fjern alle købte varer?')){data.shopping=data.shopping.filter(x=>!x.done);save()}if(a==='date'){selected=id;render()}if(a==='prev'||a==='next'){month=new Date(month.getFullYear(),month.getMonth()+(a==='prev'?-1:1),1);selected=dateKey(month);render()}});
 document.addEventListener('change',e=>{if(e.target.dataset.action==='toggle'){let row=data.shopping.find(x=>x.id===e.target.dataset.id);if(row){row.done=e.target.checked;save()}}});
-document.addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target);if(e.target.id==='quick'){let name=String(f.get('name')).trim();if(!name)return;data.shopping.push({id:uid(),name,qty:Number(f.get("qty")),done:false});save();$('#quick input').focus();return}if(e.target.id!=='editForm')return;let title=String(f.get(tab==='shopping'?'name':'title')||'').trim();if(!title)return;let old=data[tab].find(x=>x.id===editing),row={id:editing||uid()};if(tab==='shopping'){row.name=title;row.qty=Number(f.get("qty"));row.done=old?.done||false}else{row.title=title;row.body=String(f.get('body')||'');row.updated=Date.now();if(tab==='notes')row.created=old?old.created:row.updated;if(tab==='calendar'){row.date=String(f.get('date'));row.time=String(f.get('time')||'');selected=row.date;let d=dateFrom(selected);month=new Date(d.getFullYear(),d.getMonth(),1)}}if(old)data[tab]=data[tab].map(x=>x.id===editing?row:x);else data[tab].push(row);$('#editor').close();save()});
+document.addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target);if(e.target.id==='quick'){let name=String(f.get('name')).trim();if(!name)return;e.target.reset();data.shopping.push({id:uid(),name,qty:Number(f.get("qty")),done:false});save();$('#quick input').focus();return}if(e.target.id!=='editForm')return;let title=String(f.get(tab==='shopping'?'name':'title')||'').trim();if(!title)return;let old=data[tab].find(x=>x.id===editing),row={id:editing||uid()};if(tab==='shopping'){row.name=title;row.qty=Number(f.get("qty"));row.done=old?.done||false}else{row.title=title;row.body=String(f.get('body')||'');row.updated=Date.now();if(tab==='notes'){row.created=old?old.created:row.updated;row.pinned=!!old?.pinned;query=''}if(tab==='calendar'){row.date=String(f.get('date'));row.time=String(f.get('time')||'');selected=row.date;let d=dateFrom(selected);month=new Date(d.getFullYear(),d.getMonth(),1)}}if(old)data[tab]=data[tab].map(x=>x.id===editing?row:x);else data[tab].push(row);$('#editor').close();save()});
 render();
 </script>
 <script>
