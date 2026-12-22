@@ -15,3 +15,8 @@ Ingen server, API-nøgle eller installation af pakker kræves. Koden er HTML, CS
 Data gemmes lokalt i browseren med localStorage. De er ikke synkroniseret eller gemt i GitHub og kan gå tabt, hvis browserdata slettes. GitHub Pages-siden kan være offentligt tilgængelig; gem ikke personlige oplysninger eller API-nøgler i repositoryet.
 
 Denne version har ikke login, AI-integration, iPhone-kalendersynkronisering eller pushnotifikationer.
+
+## Version 2
+Angiv antal i hele styk fra 1 til 9999. Ældre varer vises som 1 stk. Tryk på blyanten for at rette antallet. Et tryk på varen markerer hele rækken som købt.
+
+Ved næste udgivelse skal app-version i index.html sættes til 3. Appen tjekker ved åbning, tilbagevenden og genetableret internetforbindelse.
