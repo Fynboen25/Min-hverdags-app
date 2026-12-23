@@ -6,8 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f5f7fb">
-<!-- Forøg app-version ved hver udgivelse. -->
-<meta name="app-version" content="7">
+<!-- Ved udgivelse: hæv app-version og tilføj samme nummer i releaseNotes. -->
+<meta name="app-version" content="8">
 <title>Min Hverdag</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png?v=2">
@@ -233,6 +233,70 @@ progress{display:block;width:100%;accent-color:var(--blue);margin:7px 0}
 dialog{max-height:88dvh;overflow:auto}
 .tab{padding-inline:0}
 @media(max-width:350px){.tab{font-size:10px}.bar button{padding:3px}.heading .primary{padding:10px 8px;font-size:14px}}
+/* Updates */
+#tabs{padding-inline:6px}
+#tabs .tab{position:relative;font-size:clamp(10px,3.05vw,14px);white-space:nowrap;letter-spacing:-.02em}
+#tabs .unread::after{
+ content:"";position:absolute;top:7px;left:calc(50% + 6px);
+ width:8px;height:8px;border-radius:50%;background:var(--blue);
+ box-shadow:0 0 0 2px #fff
+}
+.dark #tabs .unread::after{box-shadow:0 0 0 2px #151f30}
+.updates{--line:#e4e9f1;--surface:#fff}
+.dark .updates{--line:#303e53;--surface:#1b2637}
+.updates .heading{margin-bottom:3px;flex-wrap:wrap}
+.updates h1{font-size:1.85rem;margin:0}
+.updates svg:not(.paper-plane){
+ width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;
+ stroke-linecap:round;stroke-linejoin:round;flex:none
+}
+#checkUpdates{
+ display:flex;align-items:center;gap:7px;background:var(--surface);font-size:.87rem;
+ font-weight:650;color:var(--blue);border:1px solid var(--line);border-radius:14px;
+ min-height:44px;padding:8px 13px
+}
+#checkUpdates svg{width:18px;height:18px}
+#checkUpdates:disabled{opacity:.65}
+#checkStatus{font-size:.86rem;color:var(--muted);margin:0 0 18px;line-height:1.45}
+.updates .release{
+ position:relative;isolation:isolate;overflow:hidden;padding:21px;border-radius:22px;
+ color:#fff;background:linear-gradient(120deg,#193875,var(--accent,#284e9f));
+ background:linear-gradient(132deg,color-mix(in srgb,var(--accent) 64%,#071e41),var(--accent) 63%,color-mix(in srgb,var(--accent) 76%,#6ea1ea));
+ box-shadow:inset 0 0 0 1px #ffffff18,0 6px 16px #0e234512
+}
+.release .paper-plane{position:absolute;z-index:-1;top:0;right:0;width:min(42%,165px);height:auto}
+.release-label{display:inline-flex;gap:6px;align-items:center;font-size:.81rem;font-weight:650;background:#ffffff1a;border:1px solid #ffffff36;border-radius:18px;padding:5px 10px}
+.release .release-label svg{width:15px;height:15px;stroke-width:2.4}
+.release h2{margin:18px 0 10px;width:72%;font-size:1.42rem;letter-spacing:-.03em;line-height:1.15;text-wrap:balance}
+.updates p{line-height:1.48}
+.release p{font-size:.94rem;margin:0;color:#f4f8ff;max-width:60ch}
+.updates .previous{font-size:1.09rem;letter-spacing:-.02em;margin:24px 2px 12px}
+.release-list{padding:0 16px;background:var(--surface);border:1px solid var(--line);border-radius:20px}
+.release-list details+details{border-top:1px solid var(--line)}
+.release-list summary{
+ display:flex;align-items:center;gap:12px;padding:14px 0;list-style:none;
+ color:inherit;line-height:1.3;font-weight:620;font-size:.94rem
+}
+.release-list summary::-webkit-details-marker{display:none}
+.release-list summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
+.release-list summary>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.release-list .release-id{display:block;color:var(--muted);font-size:.8rem;font-weight:500;margin-top:3px}
+.release-list summary>svg{width:17px;height:17px;color:var(--muted)}
+.release-list details[open] summary>svg{transform:rotate(180deg)}
+.release-list p{margin:0 0 16px 49px;font-size:.91rem;color:var(--muted)}
+.release-list .kind-icon{--tone:var(--blue)}
+.release-list .kind-icon.teal{--tone:#107966}
+.release-list .kind-icon.purple{--tone:#8144be}
+.release-list .kind-icon.gold{--tone:#995811}
+.dark .release-list .kind-icon.teal{--tone:#56dbbf}
+.dark .release-list .kind-icon.purple{--tone:#be9aff}
+.dark .release-list .kind-icon.gold{--tone:#f7c874}
+@media(max-width:360px){
+ .updates h1{font-size:1.55rem}
+ .updates .release{padding:16px}
+ .release-list{padding-inline:12px}
+ #checkUpdates{padding-inline:9px}
+}
 </style>
 <script>
 // Safari kan ignorere viewport-grænser ved knibezoom.
@@ -328,7 +392,8 @@ function showError(s){$('#error').textContent=s;$('#error').hidden=false}
 function save(){try{backup();try{localStorage.setItem(key,JSON.stringify(data))}catch{localStorage.removeItem(key+'-backup');localStorage.setItem(key,JSON.stringify(data))}$('#error').hidden=true}catch(e){showError('Data kunne ikke gemmes i browseren. Ændringer kan gå tabt.')}render()}
 const uid=()=>globalThis.crypto?.randomUUID?.()??Date.now().toString(36)+Math.random().toString(36).slice(2);
 icons.finance='<rect x="2" y="5" width="20" height="15" rx="3"/><path d="M2 10h20M6 15h4"/>';
-const tabs={home:'Min dag',notes:'Noter',calendar:'Kalender',shopping:'Indkøb',finance:'Økonomi'};
+icons.updates='<path d="M4 10h4l12-6v16L8 14H4a2 2 0 0 1-2-2 2 2 0 0 1 2-2ZM8 10v4m-3 0 2 6h3l-2-6"/>';
+const tabs={home:'Min dag',notes:'Noter',calendar:'Kalender',shopping:'Indkøb',finance:'Økonomi',updates:'Updates'};
 const action=(icon,action,id,label,cls='')=>'<button class="iconbtn '+cls+'" data-action="'+action+'" data-id="'+esc(id)+'" aria-label="'+label+'">'+ico(icon)+'</button>';
 function quantity(item){
   return Number.isSafeInteger(item.qty) && item.qty>0 ? item.qty : 1;
@@ -627,7 +692,7 @@ function optionsPanel(){
  <button class="secondary" type="button" id="export">Hent kopi</button>
  <label>Indlæs kopi<input id="restore" type="file" accept=".json"></label>
  <button class="secondary" type="button" id="previous">Gendan seneste lokale kopi</button></details>
- <details><summary>Version 7 · Nyt i appen</summary><p>7 · Ny økonomiside med månedsvælger og budgetoversigt.</p><p>6 · Økonomi, kalender, personlige valg og offlinebrug.</p><p>5 · Tandhjul og forenklede indstillinger.</p><p>4 · Min dag, antal og fastgjorte noter.</p></details>`;
+ <div class="meta">Min Hverdag · Version ${appVersion} · Se nyheder under Updates</div>`;
  $('#export').onclick=()=>download('Privat-Min-Hverdag-'+now+'.json',JSON.stringify(data),'application/json');
  $('#restore').onchange=async e=>{if(e.target.files[0])restore(await e.target.files[0].text())};
  $('#previous').onclick=()=>restore(localStorage.getItem(key+'-backup'));
@@ -687,8 +752,100 @@ document.addEventListener('touchend',e=>{
  if(Math.abs(y-t.clientY)>35||Math.abs(x-t.clientX)<85)return;
  li.querySelector(x>t.clientX?'[data-action=delete],[data-remove]':'[data-action=edit],[data-post]')?.click()
 });
+const appVersion=Number(document.querySelector('meta[name="app-version"]').content);
+
+// Tilføj en linje pr. udgivelse og behold tidligere versioner.
+// Kun title og text er nødvendige. Ikon og farve er valgfri.
+const releaseNotes={
+ 8:{title:'Alle nyheder ét sted',text:'Her kan du se, hvad der er nyt i Min Hverdag. En prik ved Updates viser, når en ny version er klar på din enhed.'},
+ 7:{title:'Nyt overblik over økonomien',icon:'finance',text:'Se, hvor meget du har tilbage af budgettet. Skift måned med pilene, og tryk på en post for at se eller rette den.'},
+ 6:{title:'Budget, kalender og offlinebrug',icon:'calendar',color:'teal',text:'Hold styr på udgifter og opsparing, opret gentagende aftaler, og tilpas din forside. Du kan også hente en sikkerhedskopi og bruge appen uden net efter første besøg.'},
+ 5:{title:'Forenklede indstillinger',icon:'settings',color:'purple',text:'Tandhjulet åbner dine indstillinger. Du skifter mellem lyst og mørkt tema med solen eller månen øverst.'},
+ 4:{title:'Din personlige forside',icon:'home',text:'Min dag samler aftaler, indkøb og noter. Du kan søge i noter, fastgøre dem og se ugenumre og danske helligdage i kalenderen.'},
+ 3:{title:'Klokkeslæt på noter',icon:'clock',color:'gold',text:'Se, hvornår en ny note blev oprettet og senest rettet. Klokken vises også øverst i appen.'},
+ 2:{title:'En kompakt indkøbsliste',icon:'shopping',color:'teal',text:'Angiv antal på hver vare, og følg med i, hvor mange ting du har købt.'},
+ 1:{title:'Min Hverdag',icon:'notes',color:'purple',text:'Noter, aftaler og indkøb er samlet i én app. Du kan skifte mellem lyst og mørkt tema, og appen tjekker selv for nye versioner.'}
+};
+icons.clock='<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>';
+icons.settings='<path d="M4 6h7m4 0h5M4 12h2m4 0h10M4 18h10m4 0h2"/><circle cx="13" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>';
+const seenKey='minHverdag.readVersion';
+let lastSeenVersion=0;
+try{lastSeenVersion=Number(localStorage.getItem(seenKey))||0}catch{}
+
+// Bevar også en udgivelse, der er åbnet uden en beskrivelse på denne enhed.
+const versionLog='minHverdag.versions';
+let installedVersions=[];
+try{
+ const saved=JSON.parse(localStorage.getItem(versionLog)||'[]');
+ if(Array.isArray(saved))installedVersions=saved.filter(n=>Number.isSafeInteger(n)&&n>0);
+ if(!installedVersions.includes(appVersion)){
+  installedVersions.push(appVersion);
+  localStorage.setItem(versionLog,JSON.stringify(installedVersions));
+ }
+}catch{}
+function releaseInfo(n){
+ return releaseNotes[n]||{title:'Opdatering af Min Hverdag',text:'Der er endnu ingen beskrivelse af ændringerne i denne version.'};
+}
+
+const canCheck=/^https?:$/.test(location.protocol);
+let checking=false, pending=0, navigating=false;
+let updateMessage=canCheck?'':'Åbn appen online for at tjekke for nyt.';
+function showUpdateStatus(){
+ const status=$('#checkStatus');
+ if(!status)return;
+ status.textContent=!navigator.onLine?'Du er offline. Historikken kan stadig læses.':
+   checking?'Tjekker for opdateringer…':updateMessage;
+ $('#checkUpdates').disabled=!canCheck||checking||!navigator.onLine;
+}
+function drawUpdates(){
+ if(lastSeenVersion<appVersion){
+  lastSeenVersion=appVersion;
+  try{localStorage.setItem(seenKey,String(appVersion))}catch{}
+ }
+ const current=releaseInfo(appVersion);
+ const versions=new Set([...Object.keys(releaseNotes).map(Number),...installedVersions]);
+ const previous=[...versions].filter(n=>n<appVersion).sort((a,b)=>b-a);
+ $('#view').innerHTML=`<section class="updates">
+  <div class="heading"><h1>Updates</h1>
+   <button id="checkUpdates">${ico('sub')}Tjek for nyt</button>
+  </div>
+  <p id="checkStatus" role="status"></p>
+  <article class="release">
+   <svg class="paper-plane" viewBox="0 0 165 125" fill="none" aria-hidden="true">
+    <circle cx="114" cy="34" r="90" fill="#ffffff" opacity=".045"/>
+    <circle cx="114" cy="34" r="69" fill="#ffffff" opacity=".065"/>
+    <path d="M-1 75C32 55 54 89 33 91S55 58 91 55" stroke="#fff" opacity=".6" stroke-dasharray="4 5" stroke-linecap="round" stroke-width="1.6"/>
+    <path d="m67 47 72-26-21 61-19-18-11 11 1-19Z" fill="#92d7ff"/>
+    <path d="m67 47 72-26-50 35Z" fill="white"/>
+    <path d="m88 75 8-16 43-38-50 35Z" fill="#5c9ce5"/>
+    <path d="m96 59 43-38-21 61Z" fill="#e1f3ff"/>
+    <path d="m58 18 2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM142 74l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z" fill="#fff"/>
+   </svg>
+   <div class="release-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg> Version ${appVersion}</div>
+   <h2>${esc(current.title)}</h2><p>${esc(current.text)}</p>
+  </article>
+  <h2 class="previous">Tidligere versioner</h2>
+  <div class="release-list">${previous.map(n=>{
+   const note=releaseInfo(n);
+   return `<details>
+    <summary><span class="kind-icon ${esc(note.color)}">${ico(note.icon||'updates')}</span>
+     <span>${esc(note.title)}<span class="release-id">Version ${n}</span></span>${ico('down')}
+    </summary>
+    <p>${esc(note.text)}</p>
+   </details>`;
+  }).join('')}</div>
+ </section>`;
+ $('#checkUpdates').onclick=checkUpdate;
+ showUpdateStatus();
+}
+
+
 const initialPage=data.prefs?.start;
 if(Object.hasOwn(tabs,initialPage)&&!data.prefs.hide?.includes(initialPage))tab=initialPage;
+if(location.hash==='#updates' && /^https?:$/.test(location.protocol)){
+ tab='updates';
+ history.replaceState(null,'',location.pathname+location.search);
+}
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
 function home(){
@@ -793,6 +950,12 @@ const draft=$('#quick') && tab==='shopping' ? [$('#quick input').value,$('#quick
 $('#profile').textContent='⚙️';
 
 $('#tabs').innerHTML=Object.entries(tabs).map(([k,v])=>'<button class="tab '+(tab===k?'active':'')+'" data-tab="'+k+'" '+(tab===k?'aria-current="page"':'')+'>'+ico(k)+v+'</button>').join('');
+if(tab==='updates'){drawUpdates();return}
+if(lastSeenVersion<appVersion){
+ const button=$('#tabs [data-tab="updates"]');
+ button.classList.add('unread');
+ button.setAttribute('aria-description','Ny version tilgængelig i historikken');
+}
 if(tab==='finance'){finance();return}
 if(tab==='home'){$('#view').innerHTML=home();return}
 if(tab==='notes'){
@@ -850,57 +1013,61 @@ document.addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.t
 if(row.until&&row.until<row.date)return alert('Vælg en slutdato efter starten.');
 row.time=String(f.get('time')||'');selected=row.date;let d=dateFrom(selected);month=new Date(d.getFullYear(),d.getMonth(),1)}}if(old)data[tab]=data[tab].map(x=>x.id===editing?row:x);else data[tab].push(row);$('#editor').close();save()});
 render();
-</script>
-<script>
-(() => {
-  if (!/^https?:$/.test(location.protocol)) return;
-  const version = Number(document.querySelector('meta[name="app-version"]').content);
-  let checking = false, pending = 0, navigating = false;
 
-  function applyUpdate() {
-    if (!pending || navigating || document.hidden || !navigator.onLine ||
-        document.querySelector('dialog[open], #error:not([hidden])') ||
-        document.querySelector('#quick input')?.value ||
-        document.querySelector('#quick [name=qty]:invalid') ||
-        (document.querySelector('#quick [name=qty]')?.value ?? '1') !== '1') return;
-    const url = new URL(location.href);
-    if (Number(url.searchParams.get('release')) >= pending) return;
-    navigating = true;
-    url.searchParams.set('release', pending);
-    location.replace(url.href);
+function applyUpdate(){
+ if(!pending || navigating || document.hidden || !navigator.onLine ||
+    document.querySelector('dialog[open], #error:not([hidden])') ||
+    document.querySelector('#quick input')?.value ||
+    document.querySelector('#quick [name=qty]:invalid') ||
+    (document.querySelector('#quick [name=qty]')?.value ?? '1') !== '1') return;
+ const url=new URL(location.href);
+ if(Number(url.searchParams.get('release'))>=pending){
+  updateMessage='Den nye version kunne ikke indlæses. Prøv igen senere.';
+  showUpdateStatus();
+  return;
+ }
+ navigating=true;
+ url.searchParams.set('release',pending);
+ if(tab==='updates')url.hash='updates';
+ location.replace(url.href);
+}
+
+async function checkUpdate(){
+ if(!canCheck || checking || navigating || document.hidden || !navigator.onLine)return;
+ checking=true;
+ showUpdateStatus();
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),10000);
+ try{
+  const url=new URL('index.html',location.href);
+  url.searchParams.set('check',Date.now());
+  const response=await fetch(url,{cache:'no-store',signal:controller.signal,redirect:'error'});
+  if(!response.ok)throw Error();
+  const html=await response.text();
+  const latest=Number(html.match(/<meta name="app-version" content="(\d+)">/)?.[1]);
+  if(!Number.isSafeInteger(latest)||latest<1||!html.includes('</html>'))throw Error();
+  if(latest>appVersion){
+   pending=latest;
+   updateMessage='Version '+latest+' er klar til installation.';
+   applyUpdate();
+  }else{
+   updateMessage='Ingen ny version fundet · Tjekket kl. '+clockTime(new Date());
   }
+ }catch{
+  updateMessage='Kunne ikke tjekke for nyt. Prøv igen senere.';
+ }finally{
+  clearTimeout(timeout);
+  checking=false;
+  showUpdateStatus();
+ }
+}
 
-  async function checkUpdate() {
-    if (checking || navigating || document.hidden || !navigator.onLine) return;
-    checking = true;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-    try {
-      const url = new URL('index.html', location.href);
-      url.searchParams.set('check', Date.now());
-      const response = await fetch(url, {cache:'no-store', signal:controller.signal, redirect:'error'});
-      if (!response.ok) return;
-      const html = await response.text();
-      const latest = Number(html.match(/<meta name="app-version" content="(\d+)">/)?.[1]);
-      if (Number.isSafeInteger(latest) && latest > version && html.includes('</html>')) {
-        pending = latest;
-        applyUpdate();
-      }
-    } catch {
-      // Behold den åbne side ved netværksfejl.
-    } finally {
-      clearTimeout(timeout);
-      checking = false;
-    }
-  }
-
-  window.addEventListener('pageshow', checkUpdate);
-  window.addEventListener('online', checkUpdate);
-  document.addEventListener('visibilitychange', checkUpdate);
-  document.addEventListener('close', applyUpdate, true);
-  document.addEventListener('submit', () => setTimeout(applyUpdate, 0));
-  document.addEventListener('focusout', () => setTimeout(applyUpdate, 0));
-})();
+window.addEventListener('pageshow',checkUpdate);
+window.addEventListener('online',checkUpdate);
+window.addEventListener('offline',showUpdateStatus);
+document.addEventListener('visibilitychange',checkUpdate);
+document.addEventListener('close',applyUpdate,true);
+document.addEventListener('submit',()=>setTimeout(applyUpdate,0));
+document.addEventListener('focusout',()=>setTimeout(applyUpdate,0));
 </script>
 </body></html>
-
